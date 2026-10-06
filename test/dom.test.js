@@ -11,7 +11,8 @@ const {
   getMessageCacheKey,
   readEditorText,
   restoreCustomerTranslations,
-  replaceEditorText
+  replaceEditorText,
+  upsertMessageTranslateButtons
 } = require("../src/content/dom");
 
 function element(tagName, attrs = {}, textContent = "") {
@@ -26,6 +27,13 @@ function element(tagName, attrs = {}, textContent = "") {
     },
     getAttribute(name) {
       return this.attrs[name] || null;
+    },
+    setAttribute(name, value) {
+      this.attrs[name] = String(value);
+    },
+    addEventListener(type, handler) {
+      this.listeners = this.listeners || {};
+      this.listeners[type] = handler;
     },
     matches(selector) {
       if (selector === "footer") {
@@ -322,6 +330,50 @@ test("restoreCustomerTranslations reattaches cached visible translations after W
   assert.equal(restored, 1);
   assert.equal(remounted.children.length, 1);
   assert.match(remounted.children[0].textContent, /精准翻译：需要最有竞争力的报价，越快越好。/);
+});
+
+test("restoreCustomerTranslations also reattaches cached translations for my own messages", () => {
+  const cache = new Map([
+    [
+      "[10:02] Me:|Please check the price list.",
+      {
+        precise: "请查看价格表。",
+        reading: "这是卖家发出的说明消息。"
+      }
+    ]
+  ]);
+  const root = element("main");
+  const remounted = root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[10:02] Me:" }, "Please check the price list."));
+
+  const restored = restoreCustomerTranslations(root, cache);
+
+  assert.equal(restored, 1);
+  assert.equal(remounted.children.length, 1);
+  assert.match(remounted.children[0].textContent, /精准翻译：请查看价格表。/);
+});
+
+test("upsertMessageTranslateButtons adds persistent translate buttons to incoming and outgoing messages", () => {
+  const root = element("main");
+  const incoming = root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[10:01] Customer:" }, "How much per one"));
+  const outgoing = root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[10:02] Me:" }, "Please check the price list."));
+
+  const added = upsertMessageTranslateButtons(root, () => {});
+
+  assert.equal(added, 2);
+  assert.equal(incoming.children[0].className, "wgtt-inline-message-translate-button");
+  assert.equal(outgoing.children[0].className, "wgtt-inline-message-translate-button");
+  assert.equal(incoming.children[0].textContent, "译中");
+  assert.equal(outgoing.children[0].textContent, "译中");
+});
+
+test("message translate buttons are ignored when reading message text and cache keys", () => {
+  const root = element("main");
+  const message = root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[10:02] Me:" }, "Please check the price list."));
+
+  upsertMessageTranslateButtons(root, () => {});
+
+  assert.deepEqual(getVisibleMessageItems(root, 10).map((item) => item.text), ["Please check the price list."]);
+  assert.equal(getMessageCacheKey(message), "[10:02] Me:|Please check the price list.");
 });
 
 test("replaceEditorText replaces contenteditable text and dispatches input", async () => {

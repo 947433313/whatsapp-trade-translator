@@ -219,6 +219,12 @@
     return typeof node.matches === "function" && node.matches(".wgtt-message-translation");
   }
 
+  function isMessageTranslateButton(node) {
+    if (!node) return false;
+    if (node.className === "wgtt-inline-message-translate-button") return true;
+    return typeof node.matches === "function" && node.matches(".wgtt-inline-message-translate-button");
+  }
+
   function safelyMatches(node, selector) {
     try {
       return typeof node?.matches === "function" && node.matches(selector);
@@ -243,7 +249,7 @@
   }
 
   function collectTextWithoutTranslations(node) {
-    if (!node || isTranslationNode(node) || isQuotedReplyNode(node)) return "";
+    if (!node || isTranslationNode(node) || isMessageTranslateButton(node) || isQuotedReplyNode(node)) return "";
     if (node.nodeType === 3) return node.nodeValue || "";
 
     const childNodes = Array.from(node.childNodes || []);
@@ -467,9 +473,72 @@
     return true;
   }
 
+  function createFallbackMessageTranslateButton(onClick, messageNode) {
+    return {
+      tagName: "BUTTON",
+      className: "wgtt-inline-message-translate-button",
+      textContent: "译中",
+      children: [],
+      parentElement: null,
+      attrs: {
+        type: "button",
+        "aria-label": "翻译这条消息为中文",
+        title: "翻译这条消息为中文"
+      },
+      matches(selector) {
+        return selector === ".wgtt-inline-message-translate-button";
+      },
+      addEventListener(type, handler) {
+        this.listeners = this.listeners || {};
+        this.listeners[type] = handler;
+      },
+      remove() {
+        if (!this.parentElement) return;
+        this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
+      }
+    };
+  }
+
+  function createMessageTranslateButton(doc, onClick, messageNode) {
+    const button = doc && typeof doc.createElement === "function"
+      ? doc.createElement("button")
+      : createFallbackMessageTranslateButton(onClick, messageNode);
+    button.className = "wgtt-inline-message-translate-button";
+    button.type = "button";
+    button.textContent = "译中";
+    if (typeof button.setAttribute === "function") {
+      button.setAttribute("aria-label", "翻译这条消息为中文");
+      button.setAttribute("title", "翻译这条消息为中文");
+    }
+    if (typeof button.addEventListener === "function") {
+      button.addEventListener("click", (event) => {
+        if (event && typeof event.preventDefault === "function") event.preventDefault();
+        if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+        onClick(messageNode);
+      });
+    }
+    return button;
+  }
+
+  function hasMessageTranslateButton(messageNode) {
+    return Array.from(messageNode?.children || []).some(isMessageTranslateButton);
+  }
+
+  function upsertMessageTranslateButtons(root, onClick) {
+    if (typeof onClick !== "function") return 0;
+    let added = 0;
+    getVisibleMessageItems(root, 0).forEach((item) => {
+      if (!item.node || hasMessageTranslateButton(item.node)) return;
+      const doc = item.node.ownerDocument || (typeof document !== "undefined" ? document : null);
+      item.node.appendChild(createMessageTranslateButton(doc, onClick, item.node));
+      added += 1;
+    });
+    return added;
+  }
+
   function restoreCustomerTranslations(root, cache) {
     let restored = 0;
-    getVisibleIncomingMessageItems(root, 0).forEach((item) => {
+    getVisibleMessageItems(root, 0).forEach((item) => {
       if (Array.from(item.node?.children || []).some(isTranslationNode)) return;
       const key = getMessageCacheKey(item.node);
       const translation = readCachedTranslation(cache, key);
@@ -485,9 +554,11 @@
     getMessageCacheKey,
     getVisibleIncomingMessageItems,
     getVisibleMessageItems,
+    getMessageText: normalizeMessageText,
     insertCustomerTranslation,
     readEditorText,
     restoreCustomerTranslations,
-    replaceEditorText
+    replaceEditorText,
+    upsertMessageTranslateButtons
   };
 });

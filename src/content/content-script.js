@@ -16,6 +16,7 @@
   let selectedMessageNode = null;
   let cachedSettings = promptTools.normalizeSettings({});
   const customerTranslationCache = new Map();
+  const translatingMessageNodes = new WeakSet();
 
   function rememberCustomerTranslation(messageNode, translation) {
     const key = dom.getMessageCacheKey(messageNode);
@@ -173,6 +174,32 @@
     }
   }
 
+  async function translateMessageNode(messageNode) {
+    if (!messageNode || translatingMessageNodes.has(messageNode)) return;
+    const messageText = dom.getMessageText(messageNode);
+    if (!messageText) {
+      setStatus("这条消息没有可翻译的文字。", true);
+      return;
+    }
+
+    translatingMessageNodes.add(messageNode);
+    updateButtonState();
+    setStatus("正在翻译这条消息...", false);
+
+    try {
+      const settings = await refreshSettings();
+      const translation = await sendCustomerTranslationRequest(messageText, settings);
+      const inserted = dom.insertCustomerTranslation(messageNode, translation);
+      if (inserted) rememberCustomerTranslation(messageNode, translation);
+      setStatus(inserted ? "这条消息已翻译。" : "翻译完成，但插入失败。", !inserted);
+    } catch (error) {
+      setStatus(error.message || "消息翻译失败。", true);
+    } finally {
+      translatingMessageNodes.delete(messageNode);
+      updateButtonState();
+    }
+  }
+
   function hasCustomerTranslation(messageNode) {
     return Array.from(messageNode?.children || []).some((child) => {
       if (child?.className === "wgtt-message-translation") return true;
@@ -319,6 +346,7 @@
     }
     if (!document.getElementById(BUTTON_ID)) footer.appendChild(createButton());
     if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) footer.appendChild(createTranslateAllButton());
+    dom.upsertMessageTranslateButtons(document, translateMessageNode);
     dom.restoreCustomerTranslations(document, customerTranslationCache);
     updateButtonState();
   }
