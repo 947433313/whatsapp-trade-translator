@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WhatsApp 外贸翻译助手</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main>
+      <h1>WhatsApp 外贸翻译助手</h1>
+      <p class="intro">把 WhatsApp Web 里的中文草稿翻译成自然、真实、适合外贸沟通的目标语言。</p>
+
+      <form id="settings-form">
+        <label>
+          <span>Base URL</span>
+          <input id="baseUrl" type="url" autocomplete="off" placeholder="https://api.deepseek.com" value="https://api.deepseek.com">
+        </label>
+
+        <label>
+          <span>API 密钥</span>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="粘贴你的 API 密钥">
+        </label>
+
+        <label>
+          <span>模型</span>
+          <input id="model" type="text" autocomplete="off" placeholder="deepseek-flash" value="deepseek-flash">
+        </label>
+
+        <label>
+          <span>读取最近可见消息数</span>
+          <input id="contextLimit" type="number" min="0" max="10" step="1">
+        </label>
+
+        <label>
+          <span>中文草稿目标语言</span>
+          <select id="targetLanguage">
+            <option value="English">英语</option>
+            <option value="Spanish">西班牙语</option>
+            <option value="Arabic">阿拉伯语</option>
+            <option value="French">法语</option>
+            <option value="Portuguese">葡萄牙语</option>
+            <option value="Russian">俄语</option>
+            <option value="Indonesian">印尼语</option>
+            <option value="Vietnamese">越南语</option>
+            <option value="Thai">泰语</option>
+            <option value="Turkish">土耳其语</option>
+            <option value="German">德语</option>
+            <option value="Italian">意大利语</option>
+            <option value="Filipino">菲律宾语</option>
+            <option value="Hindi">印地语</option>
+            <option value="Urdu">乌尔都语</option>
+            <option value="Bengali">孟加拉语</option>
+            <option value="Malay">马来语</option>
+            <option value="Japanese">日语</option>
+            <option value="Korean">韩语</option>
+            <option value="Dutch">荷兰语</option>
+            <option value="Polish">波兰语</option>
+            <option value="Ukrainian">乌克兰语</option>
+            <option value="Romanian">罗马尼亚语</option>
+            <option value="Greek">希腊语</option>
+            <option value="Hebrew">希伯来语</option>
+            <option value="Persian">波斯语</option>
+            <option value="Swahili">斯瓦希里语</option>
+          </select>
+        </label>
+
+        <label>
+          <span>翻译风格</span>
+          <select id="style">
+            <option value="balanced">平衡：自然外贸聊天</option>
+            <option value="casual">口语：更像 WhatsApp 私聊</option>
+            <option value="professional">专业：报价、付款、交期</option>
+            <option value="concise">简洁：短句直接表达</option>
+          </select>
+        </label>
+
+        <label>
+          <span>提示词模式</span>
+          <select id="promptMode">
+            <option value="append">默认提示词 + 我的补充要求</option>
+            <option value="default">只使用默认外贸提示词</option>
+            <option value="custom">只使用自定义提示词</option>
+          </select>
+        </label>
+
+        <label>
+          <span>自定义提示词</span>
+          <textarea id="customPrompt" rows="7" autocomplete="off" placeholder="例如：我的产品是工业风扇、电池风扇和户外便携风扇。翻译时要像美国销售人员在 WhatsApp 回复客户。语气自然、清楚、不要太正式。遇到价格、库存、MOQ、交期、付款方式时要准确，不要乱加承诺。客户如果语气简短，回复也要简短。"></textarea>
+        </label>
+
+        <div class="prompt-actions">
+          <button id="resetPrompt" type="button" class="secondary-button">恢复默认提示词</button>
+        </div>
+
+        <label class="checkbox">
+          <input id="autoReadContext" type="checkbox">
+          <span>使用当前聊天最近可见消息作为上下文</span>
+        </label>
+
+        <label class="checkbox">
+          <input id="enableTripleSpace" type="checkbox">
+          <span>连续按 3 次空格时自动翻译当前草稿</span>
+        </label>
+
+        <section class="shortcut-panel">
+          <h2>快捷键</h2>
+          <p>默认快捷键是 <strong>Alt + Shift + E</strong>。如果你想修改快捷键，请打开 Chrome 快捷键页面：</p>
+          <p><code>chrome://extensions/shortcuts</code></p>
+        </section>
+
+        <section class="shortcut-panel">
+          <h2>API 诊断</h2>
+          <p>保存前也可以检查 API Key、Base URL、模型名和响应速度。</p>
+          <button id="testApi" type="button" class="secondary-button">测试 API</button>
+        </section>
+
+        <div class="form-actions">
+          <button type="submit">保存设置</button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <section>
+        <h2>隐私说明</h2>
+        <p>扩展只会把设置、提示词和 API 密钥保存在 Chrome 本地扩展存储里，不保存聊天内容。点击翻译时，当前草稿、可选的可见上下文和提示词会发送到你填写的 OpenAI 兼容 API，仅用于这一次翻译请求。</p>
+      </section>
+    </main>
+    <script src="../src/shared/prompt.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

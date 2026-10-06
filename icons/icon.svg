@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="WhatsApp 外贸翻译助手图标">
+  <defs>
+    <linearGradient id="bg" x1="20" y1="12" x2="108" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="url(#bg)"/>
+  <path d="M35 31h58c10 0 18 8 18 18v24c0 10-8 18-18 18H67l-23 16c-3 2-7 0-6-4l4-12h-7c-10 0-18-8-18-18V49c0-10 8-18 18-18Z" fill="#ffffff"/>
+  <circle cx="33" cy="61" r="5" fill="#0f766e"/>
+  <circle cx="47" cy="61" r="5" fill="#0f766e"/>
+  <circle cx="61" cy="61" r="5" fill="#0f766e"/>
+  <rect x="72" y="43" width="31" height="35" rx="8" fill="#0f766e"/>
+  <path d="M82 53h13M88.5 48v5M80 61h17M83 68c4-3 7-7 9-14M92 68c-3-2-6-5-8-9" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

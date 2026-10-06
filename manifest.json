@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "WhatsApp 外贸翻译助手",
+  "version": "1.0.0",
+  "description": "WhatsApp Web 外贸翻译：中文草稿转目标语言，客户外语消息转中文解读。",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "src/shared/prompt.js",
+        "src/shared/runtime-error.js",
+        "src/content/dom.js",
+        "src/content/dom-scheduler.js",
+        "src/content/space-trigger.js",
+        "src/content/content-script.js"
+      ],
+      "css": [
+        "src/content/content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options/options.html",
+  "commands": {
+    "translate-draft": {
+      "suggested_key": {
+        "default": "Alt+Shift+E",
+        "mac": "Alt+Shift+E"
+      },
+      "description": "翻译当前 WhatsApp 草稿"
+    }
+  },
+  "action": {
+    "default_title": "WhatsApp 外贸翻译助手",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    },
+    "default_popup": "options/options.html"
+  }
+}

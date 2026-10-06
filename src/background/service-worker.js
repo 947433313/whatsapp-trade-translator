@@ -1,0 +1,234 @@
+importScripts("../shared/prompt.js");
+importScripts("../shared/response-parser.js");
+
+const STORAGE_KEYS = [
+  "apiKey",
+  "baseUrl",
+  "model",
+  "targetLanguage",
+  "contextLimit",
+  "style",
+  "promptMode",
+  "customPrompt",
+  "autoReadContext",
+  "enableTripleSpace"
+];
+
+const MAX_REQUEST_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 650;
+
+async function getStoredSettings() {
+  const data = await chrome.storage.local.get(STORAGE_KEYS);
+  return globalThis.WhatsAppTranslatorPrompt.normalizeSettings(data);
+}
+
+function shouldDisableThinking(settings) {
+  const baseUrl = settings.baseUrl.toLowerCase();
+  const model = settings.model.toLowerCase();
+  return baseUrl.includes("deepseek.com") || model.startsWith("deepseek-");
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isTransientStatus(status) {
+  return status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
+}
+
+function shouldRetryRequest(error, attempt) {
+  return attempt < MAX_REQUEST_ATTEMPTS - 1 && error && error.retryable === true;
+}
+
+function buildRequestBody({ normalized, prompt, system, maxTokens = 700, temperature }) {
+  const body = {
+    model: normalized.model,
+    messages: [
+      {
+        role: "system",
+        content: system
+      },
+      {
+        role: "user",
+        content: prompt
+      }
+    ],
+    temperature: typeof temperature === "number"
+      ? temperature
+      : normalized.style === "professional" ? 0.35 : 0.55,
+    top_p: 0.9,
+    max_tokens: maxTokens
+  };
+
+  if (shouldDisableThinking(normalized)) {
+    body.thinking = { type: "disabled" };
+  }
+
+  return body;
+}
+
+async function translateDraft({ draftText, contextMessages, settings }) {
+  const normalized = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(settings);
+  const prompt = globalThis.WhatsAppTranslatorPrompt.buildTranslationPrompt({
+    draftText,
+    contextMessages,
+    settings: normalized
+  });
+  const text = await requestChatCompletion({
+    normalized,
+    prompt,
+    system: `You translate Chinese WhatsApp business drafts into natural ${normalized.targetLanguage}. Only output the translated ${normalized.targetLanguage} text.`
+  });
+  return text.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+}
+
+async function resolveApiKey(apiKeyOverride) {
+  const apiKey = String(apiKeyOverride || "").trim();
+  if (apiKey) return apiKey;
+  const stored = await chrome.storage.local.get(["apiKey"]);
+  return String(stored.apiKey || "").trim();
+}
+
+async function fetchChatCompletion({ endpoint, apiKey, body, normalized }) {
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(body)
+    });
+  } catch (error) {
+    error.retryable = true;
+    throw error;
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data && data.error && data.error.message
+      ? data.error.message
+      : `API 请求失败，HTTP 状态码：${response.status}。`;
+    const error = new Error(`模型 ${normalized.model} 请求失败：${message}`);
+    error.retryable = isTransientStatus(response.status);
+    throw error;
+  }
+
+  const text = globalThis.WhatsAppTranslatorResponseParser.extractChatCompletionText(data);
+  if (!text) {
+    const error = new Error(globalThis.WhatsAppTranslatorResponseParser.describeEmptyChatCompletion(data));
+    error.retryable = true;
+    throw error;
+  }
+  return text;
+}
+
+async function requestChatCompletion({ normalized, prompt, system, apiKeyOverride, maxTokens, temperature }) {
+  const apiKey = await resolveApiKey(apiKeyOverride);
+  if (!apiKey) {
+    throw new Error("请先在扩展设置页填写 API 密钥。");
+  }
+
+  const endpoint = `${normalized.baseUrl}/chat/completions`;
+  const body = buildRequestBody({
+    normalized,
+    prompt,
+    system,
+    maxTokens,
+    temperature
+  });
+
+  let lastError;
+  for (let attempt = 0; attempt < MAX_REQUEST_ATTEMPTS; attempt += 1) {
+    try {
+      return await fetchChatCompletion({ endpoint, apiKey, body, normalized });
+    } catch (error) {
+      lastError = error;
+      if (!shouldRetryRequest(error, attempt)) break;
+      await delay(RETRY_DELAY_MS);
+    }
+  }
+
+  throw lastError;
+}
+
+async function translateCustomerMessage({ messageText, contextMessages, settings }) {
+  const normalized = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(settings);
+  const prompt = globalThis.WhatsAppTranslatorPrompt.buildCustomerMessagePrompt({
+    messageText,
+    contextMessages,
+    settings: normalized
+  });
+  const text = await requestChatCompletion({
+    normalized,
+    prompt,
+    system: "You translate and interpret customer WhatsApp messages into Chinese. Output strict JSON with precise and reading only."
+  });
+  const parsed = globalThis.WhatsAppTranslatorResponseParser.parseCustomerTranslation(text);
+  if (!parsed.precise && !parsed.reading) {
+    throw new Error("API 返回了空的客户消息翻译。");
+  }
+  return parsed;
+}
+
+async function testApiConnection({ settings, apiKey }) {
+  const normalized = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(settings);
+  const startedAt = Date.now();
+  const sample = await requestChatCompletion({
+    normalized,
+    apiKeyOverride: apiKey,
+    system: "You are an API connection test. Reply with OK only.",
+    prompt: "Reply with OK only.",
+    temperature: 0,
+    maxTokens: 20
+  });
+
+  return {
+    baseUrl: normalized.baseUrl,
+    model: normalized.model,
+    latencyMs: Math.max(0, Date.now() - startedAt),
+    sample: sample.slice(0, 80)
+  };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || !message.type) return false;
+
+  if (message.type === "GET_SETTINGS") {
+    getStoredSettings()
+      .then((settings) => sendResponse({ ok: true, settings }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  if (message.type === "TRANSLATE_DRAFT") {
+    translateDraft(message)
+      .then((translation) => sendResponse({ ok: true, translation }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  if (message.type === "TRANSLATE_CUSTOMER_MESSAGE") {
+    translateCustomerMessage(message)
+      .then((translation) => sendResponse({ ok: true, translation }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  if (message.type === "TEST_API") {
+    testApiConnection(message)
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  return false;
+});
+
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== "translate-draft") return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab || !tab.id || !tab.url || !tab.url.startsWith("https://web.whatsapp.com/")) return;
+  chrome.tabs.sendMessage(tab.id, { type: "RUN_TRANSLATION" });
+});

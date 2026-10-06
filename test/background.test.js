@@ -1,0 +1,51 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+
+function read(file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+test("background uses OpenAI-compatible chat completions without Gemini helpers", () => {
+  const worker = read("src/background/service-worker.js");
+
+  assert.match(worker, /\/chat\/completions/);
+  assert.match(worker, /Authorization/);
+  assert.match(worker, /Bearer/);
+  assert.doesNotMatch(worker, /gemini-api|generateContent|x-goog-api-key|buildModelCandidates/);
+});
+
+test("background loads custom prompt settings from storage", () => {
+  const worker = read("src/background/service-worker.js");
+
+  assert.match(worker, /targetLanguage/);
+  assert.match(worker, /promptMode/);
+  assert.match(worker, /customPrompt/);
+});
+
+test("background disables DeepSeek thinking mode for translation requests", () => {
+  const worker = read("src/background/service-worker.js");
+
+  assert.match(worker, /shouldDisableThinking/);
+  assert.match(worker, /thinking/);
+  assert.match(worker, /disabled/);
+});
+
+test("background supports API diagnostics from the options page", () => {
+  const worker = read("src/background/service-worker.js");
+
+  assert.match(worker, /TEST_API/);
+  assert.match(worker, /testApiConnection/);
+  assert.match(worker, /latencyMs/);
+});
+
+test("background retries transient translation failures once", () => {
+  const worker = read("src/background/service-worker.js");
+
+  assert.match(worker, /MAX_REQUEST_ATTEMPTS\s*=\s*2/);
+  assert.match(worker, /shouldRetryRequest/);
+  assert.match(worker, /await delay/);
+});

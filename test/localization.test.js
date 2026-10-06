@@ -1,0 +1,93 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+
+function read(file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+test("manifest uses Chinese extension text and configured icons", () => {
+  const manifest = JSON.parse(read("manifest.json"));
+
+  assert.equal(manifest.name, "WhatsApp 外贸翻译助手");
+  assert.match(manifest.description, /中文草稿转目标语言/);
+  assert.match(manifest.description, /客户外语消息转中文解读/);
+  assert.equal(manifest.action.default_title, "WhatsApp 外贸翻译助手");
+  assert.equal(manifest.commands["translate-draft"].description, "翻译当前 WhatsApp 草稿");
+  assert.equal(manifest.icons["16"], "icons/icon-16.png");
+  assert.equal(manifest.icons["48"], "icons/icon-48.png");
+  assert.equal(manifest.icons["128"], "icons/icon-128.png");
+});
+
+test("manifest loads the DOM scheduler before the WhatsApp content script", () => {
+  const manifest = JSON.parse(read("manifest.json"));
+  const scripts = manifest.content_scripts[0].js;
+
+  assert.ok(
+    scripts.indexOf("src/shared/runtime-error.js") > scripts.indexOf("src/shared/prompt.js"),
+    "runtime error helper should load after shared prompt helpers"
+  );
+  assert.ok(
+    scripts.indexOf("src/shared/runtime-error.js") < scripts.indexOf("src/content/content-script.js"),
+    "runtime error helper should load before content-script"
+  );
+  assert.ok(
+    scripts.indexOf("src/content/dom-scheduler.js") > scripts.indexOf("src/content/dom.js"),
+    "dom-scheduler should load after DOM helpers"
+  );
+  assert.ok(
+    scripts.indexOf("src/content/dom-scheduler.js") < scripts.indexOf("src/content/content-script.js"),
+    "dom-scheduler should load before content-script"
+  );
+});
+
+test("options page is localized to Chinese", () => {
+  const html = read("options/options.html");
+  const script = read("options/options.js");
+
+  assert.match(html, /<html lang="zh-CN">/);
+  assert.match(html, /WhatsApp 外贸翻译助手/);
+  assert.match(html, /API 密钥/);
+  assert.match(html, /Base URL/);
+  assert.match(html, /https:\/\/api\.deepseek\.com/);
+  assert.match(html, /deepseek-flash/);
+  assert.match(html, /中文草稿目标语言/);
+  assert.match(html, /英语/);
+  assert.match(html, /西班牙语/);
+  assert.match(html, /阿拉伯语/);
+  assert.match(html, /翻译风格/);
+  assert.match(html, /提示词模式/);
+  assert.match(html, /默认提示词 \+ 我的补充要求/);
+  assert.match(html, /自定义提示词/);
+  assert.match(html, /恢复默认提示词/);
+  assert.doesNotMatch(html, /常用模型|自定义模型|gemini-flash-latest|gemini-2\.0-flash/);
+  assert.doesNotMatch(script, /customModel/);
+  assert.match(script, /promptMode/);
+  assert.match(script, /customPrompt/);
+  assert.match(script, /targetLanguage/);
+  assert.doesNotMatch(html, /自定义语言/);
+  assert.match(html, /连续按 3 次空格/);
+  assert.match(html, /Chrome 快捷键页面/);
+  assert.match(html, /测试 API/);
+  assert.match(html, /检查 API Key、Base URL、模型名和响应速度/);
+  assert.match(html, /隐私说明/);
+  assert.match(script, /设置已保存/);
+  assert.match(script, /TEST_API/);
+});
+
+test("README is localized and icon files exist", () => {
+  const readme = read("README.md");
+
+  assert.match(readme, /# WhatsApp 外贸翻译助手/);
+  assert.match(readme, /本地安装/);
+  assert.match(readme, /不会自动发送消息/);
+
+  ["16", "32", "48", "128"].forEach((size) => {
+    const iconPath = path.join(root, "icons", `icon-${size}.png`);
+    assert.ok(fs.existsSync(iconPath), `missing icon-${size}.png`);
+    assert.ok(fs.statSync(iconPath).size > 100, `icon-${size}.png is empty`);
+  });
+});
