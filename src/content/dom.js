@@ -477,9 +477,10 @@
     return {
       tagName: "BUTTON",
       className: "wgtt-inline-message-translate-button",
-      textContent: "译中",
+      textContent: "中",
       children: [],
       parentElement: null,
+      dataset: {},
       attrs: {
         type: "button",
         "aria-label": "翻译这条消息为中文",
@@ -505,7 +506,7 @@
       : createFallbackMessageTranslateButton(onClick, messageNode);
     button.className = "wgtt-inline-message-translate-button";
     button.type = "button";
-    button.textContent = "译中";
+    button.textContent = "中";
     if (typeof button.setAttribute === "function") {
       button.setAttribute("aria-label", "翻译这条消息为中文");
       button.setAttribute("title", "翻译这条消息为中文");
@@ -520,6 +521,19 @@
     return button;
   }
 
+  function markMessageButtonPosition(messageNode, button) {
+    const side = isOutgoingMessageNode(messageNode) ? "outgoing" : "incoming";
+    if (button?.dataset) button.dataset.side = side;
+    else if (typeof button?.setAttribute === "function") button.setAttribute("data-side", side);
+
+    if (!messageNode || !messageNode.style) return;
+    const currentPosition = String(messageNode.style.position || "").trim();
+    if (!currentPosition || currentPosition === "static") {
+      messageNode.style.position = "relative";
+    }
+    if (!messageNode.style.overflow) messageNode.style.overflow = "visible";
+  }
+
   function hasMessageTranslateButton(messageNode) {
     return Array.from(messageNode?.children || []).some(isMessageTranslateButton);
   }
@@ -530,7 +544,9 @@
     getVisibleMessageItems(root, 0).forEach((item) => {
       if (!item.node || hasMessageTranslateButton(item.node)) return;
       const doc = item.node.ownerDocument || (typeof document !== "undefined" ? document : null);
-      item.node.appendChild(createMessageTranslateButton(doc, onClick, item.node));
+      const button = createMessageTranslateButton(doc, onClick, item.node);
+      markMessageButtonPosition(item.node, button);
+      item.node.appendChild(button);
       added += 1;
     });
     return added;

@@ -22,6 +22,8 @@ function element(tagName, attrs = {}, textContent = "") {
     textContent,
     children: [],
     parentElement: null,
+    style: {},
+    dataset: {},
     getBoundingClientRect() {
       return this.attrs.rect || { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
     },
@@ -362,8 +364,12 @@ test("upsertMessageTranslateButtons adds persistent translate buttons to incomin
   assert.equal(added, 2);
   assert.equal(incoming.children[0].className, "wgtt-inline-message-translate-button");
   assert.equal(outgoing.children[0].className, "wgtt-inline-message-translate-button");
-  assert.equal(incoming.children[0].textContent, "译中");
-  assert.equal(outgoing.children[0].textContent, "译中");
+  assert.equal(incoming.children[0].textContent, "中");
+  assert.equal(outgoing.children[0].textContent, "中");
+  assert.equal(incoming.children[0].dataset.side, "incoming");
+  assert.equal(outgoing.children[0].dataset.side, "outgoing");
+  assert.equal(incoming.style.position, "relative");
+  assert.equal(outgoing.style.position, "relative");
 });
 
 test("message translate buttons are ignored when reading message text and cache keys", () => {
