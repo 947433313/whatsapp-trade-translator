@@ -34,6 +34,11 @@
     return customerTranslationCache.get(key) || null;
   }
 
+  function forgetCustomerTranslation(messageNode) {
+    const key = dom.getMessageCacheKey(messageNode);
+    if (key) customerTranslationCache.delete(key);
+  }
+
   function getEditor() {
     return dom.findDraftEditorFromRoot(document);
   }
@@ -172,6 +177,7 @@
       const translation = await sendCustomerTranslationRequest(selectedCustomerText, settings);
       const inserted = dom.insertCustomerTranslation(selectedMessageNode, translation);
       if (inserted) rememberCustomerTranslation(selectedMessageNode, translation);
+      dom.syncMessageTranslateButtonStates(document);
       setStatus(inserted ? "客户消息已翻译。" : "翻译完成，但插入失败。", !inserted);
     } catch (error) {
       setStatus(error.message || "客户消息翻译失败。", true);
@@ -190,7 +196,10 @@
     }
 
     if (hasCustomerTranslation(messageNode)) {
-      setStatus("这条消息已翻译。", false);
+      const removed = dom.removeCustomerTranslation(messageNode, customerTranslationCache);
+      forgetCustomerTranslation(messageNode);
+      dom.syncMessageTranslateButtonStates(document);
+      setStatus(removed ? "已取消这条消息的翻译。" : "这条消息没有可取消的翻译。", !removed);
       return;
     }
 
@@ -211,6 +220,7 @@
       const translation = await sendCustomerTranslationRequest(messageText, settings, speaker);
       const inserted = dom.insertCustomerTranslation(messageNode, translation);
       if (inserted) rememberCustomerTranslation(messageNode, translation);
+      dom.syncMessageTranslateButtonStates(document);
       setStatus(inserted ? "这条消息已翻译。" : "翻译完成，但插入失败。", !inserted);
     } catch (error) {
       setStatus(error.message || "消息翻译失败。", true);
@@ -221,10 +231,10 @@
   }
 
   function hasCustomerTranslation(messageNode) {
-    return Array.from(messageNode?.children || []).some((child) => {
-      if (child?.className === "wgtt-message-translation") return true;
-      return typeof child?.matches === "function" && child.matches(".wgtt-message-translation");
-    });
+    if (dom && typeof dom.hasCustomerTranslation === "function") {
+      return dom.hasCustomerTranslation(messageNode);
+    }
+    return Array.from(messageNode?.children || []).some((child) => child?.className === "wgtt-message-translation");
   }
 
   async function translateVisibleCustomerMessages() {
@@ -248,6 +258,7 @@
         const translation = await sendCustomerTranslationRequest(item.text, settings);
         if (dom.insertCustomerTranslation(item.node, translation)) {
           rememberCustomerTranslation(item.node, translation);
+          dom.syncMessageTranslateButtonStates(document);
           translatedCount += 1;
         }
       }
@@ -368,6 +379,7 @@
     if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) footer.appendChild(createTranslateAllButton());
     dom.upsertMessageTranslateButtons(document, translateMessageNode);
     dom.restoreCustomerTranslations(document, customerTranslationCache);
+    dom.syncMessageTranslateButtonStates(document);
     updateButtonState();
   }
 

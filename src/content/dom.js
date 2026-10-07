@@ -455,6 +455,7 @@
   }
 
   function removeExistingCustomerTranslation(messageNode) {
+    let removed = 0;
     const children = Array.from(messageNode?.children || []);
     children.forEach((child) => {
       if (
@@ -465,8 +466,21 @@
         else if (messageNode.children) {
           messageNode.children = messageNode.children.filter((candidate) => candidate !== child);
         }
+        removed += 1;
       }
     });
+    return removed;
+  }
+
+  function removeCustomerTranslation(messageNode, cache) {
+    const key = getMessageCacheKey(messageNode);
+    const removed = removeExistingCustomerTranslation(messageNode) > 0;
+    if (cache && key) {
+      if (typeof cache.delete === "function") cache.delete(key);
+      else if (Object.prototype.hasOwnProperty.call(cache, key)) delete cache[key];
+    }
+    syncMessageTranslateButtonState(messageNode);
+    return removed;
   }
 
   function insertCustomerTranslation(messageNode, translation) {
@@ -483,7 +497,28 @@
       : null;
     const node = createTranslationNode(doc, translation?.precise, translation?.reading, labels);
     messageNode.appendChild(node);
+    syncMessageTranslateButtonState(messageNode);
     return true;
+  }
+
+  function hasCustomerTranslation(messageNode) {
+    return Array.from(messageNode?.children || []).some(isTranslationNode);
+  }
+
+  function setMessageTranslateButtonState(button, isTranslated) {
+    if (!button) return;
+    const state = isTranslated ? "cancel" : "translate";
+    const label = isTranslated ? "取消这条消息的翻译" : "翻译这条消息为中文";
+    button.textContent = isTranslated ? "×" : "中";
+    if (button.dataset) button.dataset.state = state;
+    else if (typeof button.setAttribute === "function") button.setAttribute("data-state", state);
+    if (typeof button.setAttribute === "function") {
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
+    } else if (button.attrs) {
+      button.attrs["aria-label"] = label;
+      button.attrs.title = label;
+    }
   }
 
   function createFallbackMessageTranslateButton(onClick, messageNode) {
@@ -519,11 +554,7 @@
       : createFallbackMessageTranslateButton(onClick, messageNode);
     button.className = "wgtt-inline-message-translate-button";
     button.type = "button";
-    button.textContent = "中";
-    if (typeof button.setAttribute === "function") {
-      button.setAttribute("aria-label", "翻译这条消息为中文");
-      button.setAttribute("title", "翻译这条消息为中文");
-    }
+    setMessageTranslateButtonState(button, hasCustomerTranslation(messageNode));
     if (typeof button.addEventListener === "function") {
       button.addEventListener("click", (event) => {
         if (event && typeof event.preventDefault === "function") event.preventDefault();
@@ -551,11 +582,30 @@
     return Array.from(messageNode?.children || []).some(isMessageTranslateButton);
   }
 
+  function syncMessageTranslateButtonState(messageNode) {
+    const button = Array.from(messageNode?.children || []).find(isMessageTranslateButton);
+    if (!button) return false;
+    setMessageTranslateButtonState(button, hasCustomerTranslation(messageNode));
+    return true;
+  }
+
+  function syncMessageTranslateButtonStates(root) {
+    let synced = 0;
+    getVisibleMessageItems(root, 0).forEach((item) => {
+      if (syncMessageTranslateButtonState(item.node)) synced += 1;
+    });
+    return synced;
+  }
+
   function upsertMessageTranslateButtons(root, onClick) {
     if (typeof onClick !== "function") return 0;
     let added = 0;
     getVisibleMessageItems(root, 0).forEach((item) => {
-      if (!item.node || hasMessageTranslateButton(item.node)) return;
+      if (!item.node) return;
+      if (hasMessageTranslateButton(item.node)) {
+        syncMessageTranslateButtonState(item.node);
+        return;
+      }
       const doc = item.node.ownerDocument || (typeof document !== "undefined" ? document : null);
       const button = createMessageTranslateButton(doc, onClick, item.node);
       markMessageButtonPosition(item.node, button);
@@ -584,11 +634,14 @@
     getVisibleIncomingMessageItems,
     getVisibleMessageItems,
     getMessageText: normalizeMessageText,
+    hasCustomerTranslation,
     isOutgoingMessageNode,
     insertCustomerTranslation,
     readEditorText,
+    removeCustomerTranslation,
     restoreCustomerTranslations,
     replaceEditorText,
+    syncMessageTranslateButtonStates,
     upsertMessageTranslateButtons
   };
 });

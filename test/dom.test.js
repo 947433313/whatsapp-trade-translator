@@ -9,9 +9,11 @@ const {
   getVisibleMessageItems,
   insertCustomerTranslation,
   getMessageCacheKey,
+  removeCustomerTranslation,
   readEditorText,
   restoreCustomerTranslations,
   replaceEditorText,
+  syncMessageTranslateButtonStates,
   upsertMessageTranslateButtons
 } = require("../src/content/dom");
 
@@ -325,6 +327,57 @@ test("insertCustomerTranslation renders seller labels for my own messages", () =
   assert.match(message.children[0].textContent, /原文译意：请查看价格表。/);
   assert.match(message.children[0].textContent, /表达检查：表达清楚，语气中性，适合外贸沟通。/);
   assert.doesNotMatch(message.children[0].textContent, /客户解读/);
+});
+
+test("removeCustomerTranslation removes an inserted message translation", () => {
+  const message = element("div", { class: "message-in", "data-pre-plain-text": "[10:01] Customer:" }, "Need best offer ASAP");
+
+  insertCustomerTranslation(message, {
+    precise: "需要最有竞争力的报价，越快越好。",
+    reading: "客户在催报价。"
+  });
+
+  assert.equal(removeCustomerTranslation(message), true);
+  assert.equal(message.children.length, 0);
+  assert.equal(removeCustomerTranslation(message), false);
+});
+
+test("message translate button switches between translate and cancel states", () => {
+  const root = element("main");
+  const message = root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[10:01] Customer:" }, "Need best offer ASAP"));
+
+  upsertMessageTranslateButtons(root, () => {});
+  assert.equal(message.children[0].textContent, "中");
+  assert.equal(message.children[0].dataset.state, "translate");
+
+  insertCustomerTranslation(message, {
+    precise: "需要最有竞争力的报价，越快越好。",
+    reading: "客户在催报价。"
+  });
+  syncMessageTranslateButtonStates(root);
+
+  assert.equal(message.children[0].textContent, "×");
+  assert.equal(message.children[0].dataset.state, "cancel");
+});
+
+test("restoreCustomerTranslations skips messages cancelled in the current page", () => {
+  const cache = new Map([
+    [
+      "[10:01] Customer:|Need best offer ASAP",
+      {
+        precise: "需要最有竞争力的报价，越快越好。",
+        reading: "客户在催报价。"
+      }
+    ]
+  ]);
+  const root = element("main");
+  const message = root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[10:01] Customer:" }, "Need best offer ASAP"));
+  removeCustomerTranslation(message, cache);
+
+  const restored = restoreCustomerTranslations(root, cache);
+
+  assert.equal(restored, 0);
+  assert.equal(message.children.length, 0);
 });
 
 test("restoreCustomerTranslations reattaches cached visible translations after WhatsApp remounts messages", () => {

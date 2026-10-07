@@ -116,6 +116,15 @@
   background: #115e59;
 }
 
+.wgtt-inline-message-translate-button[data-state="cancel"] {
+  background: #6b7280;
+  font-size: 15px;
+}
+
+.wgtt-inline-message-translate-button[data-state="cancel"]:hover {
+  background: #4b5563;
+}
+
 .wgtt-inline-message-translate-button[data-side="incoming"] {
   left: -30px;
 }
