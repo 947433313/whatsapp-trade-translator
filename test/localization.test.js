@@ -78,6 +78,35 @@ test("options page is localized to Chinese", () => {
   assert.match(script, /TEST_API/);
 });
 
+test("options page groups settings into a professional sidebar layout", () => {
+  const html = read("options/options.html");
+  const css = read("options/options.css");
+  const script = read("options/options.js");
+
+  assert.match(html, /class="settings-shell"/);
+  assert.match(html, /class="settings-sidebar"/);
+  assert.match(html, /data-section-target="quick-start"/);
+  assert.match(html, /data-section-target="api"/);
+  assert.match(html, /data-section-target="draft"/);
+  assert.match(html, /data-section-target="messages"/);
+  assert.match(html, /data-section-target="prompts"/);
+  assert.match(html, /data-section-target="advanced"/);
+  assert.match(html, /id="quick-start"/);
+  assert.match(html, /id="api"/);
+  assert.match(html, /id="draft"/);
+  assert.match(html, /id="messages"/);
+  assert.match(html, /id="prompts"/);
+  assert.match(html, /id="advanced"/);
+  assert.match(html, /API 状态/);
+  assert.match(html, /输入翻译/);
+  assert.match(html, /消息翻译/);
+  assert.match(html, /高级维护/);
+  assert.match(css, /\.settings-shell/);
+  assert.match(css, /\.settings-sidebar/);
+  assert.match(css, /\.settings-panel/);
+  assert.match(script, /data-section-target/);
+});
+
 test("README is localized and icon files exist", () => {
   const readme = read("README.md");
 
