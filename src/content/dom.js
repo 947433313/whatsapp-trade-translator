@@ -483,6 +483,15 @@
     return removed;
   }
 
+  function removeVisibleCustomerTranslations(root, cache) {
+    let removedCount = 0;
+    getVisibleMessageItems(root, 0).forEach((item) => {
+      if (!hasCustomerTranslation(item.node)) return;
+      if (removeCustomerTranslation(item.node, cache)) removedCount += 1;
+    });
+    return removedCount;
+  }
+
   function insertCustomerTranslation(messageNode, translation) {
     if (!messageNode || typeof messageNode.appendChild !== "function") return false;
     removeExistingCustomerTranslation(messageNode);
@@ -639,6 +648,7 @@
     insertCustomerTranslation,
     readEditorText,
     removeCustomerTranslation,
+    removeVisibleCustomerTranslations,
     restoreCustomerTranslations,
     replaceEditorText,
     syncMessageTranslateButtonStates,

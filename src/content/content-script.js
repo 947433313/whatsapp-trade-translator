@@ -7,6 +7,7 @@
 
   const BUTTON_ID = "wgtt-translate-button";
   const TRANSLATE_ALL_BUTTON_ID = "wgtt-translate-all-button";
+  const CANCEL_ALL_BUTTON_ID = "wgtt-cancel-all-button";
   const SELECTION_BUTTON_ID = "wgtt-selection-translate-button";
   const STATUS_ID = "wgtt-status";
   const tripleSpaceTracker = spaceTrigger.createTripleSpaceTracker({ windowMs: 1200 });
@@ -271,6 +272,15 @@
     }
   }
 
+  function cancelVisibleTranslations() {
+    const removedCount = dom.removeVisibleCustomerTranslations(document, customerTranslationCache);
+    dom.syncMessageTranslateButtonStates(document);
+    setStatus(
+      removedCount ? `已取消当前可见翻译 ${removedCount} 条。` : "当前没有可取消的翻译。",
+      !removedCount
+    );
+  }
+
   function createButton() {
     const button = document.createElement("button");
     button.id = BUTTON_ID;
@@ -290,6 +300,17 @@
     button.setAttribute("aria-label", "全文翻译客户消息");
     button.textContent = "全文译";
     button.addEventListener("click", translateVisibleCustomerMessages);
+    return button;
+  }
+
+  function createCancelAllButton() {
+    const button = document.createElement("button");
+    button.id = CANCEL_ALL_BUTTON_ID;
+    button.type = "button";
+    button.title = "取消当前可见消息下方的所有翻译";
+    button.setAttribute("aria-label", "全部取消当前可见翻译");
+    button.textContent = "全取消";
+    button.addEventListener("click", cancelVisibleTranslations);
     return button;
   }
 
@@ -317,7 +338,7 @@
   }
 
   function removePluginControls() {
-    [BUTTON_ID, TRANSLATE_ALL_BUTTON_ID, SELECTION_BUTTON_ID].forEach((id) => {
+    [BUTTON_ID, TRANSLATE_ALL_BUTTON_ID, CANCEL_ALL_BUTTON_ID, SELECTION_BUTTON_ID].forEach((id) => {
       const node = document.getElementById(id);
       if (node && typeof node.remove === "function") node.remove();
     });
@@ -361,6 +382,12 @@
       allButton.dataset.loading = isCustomerTranslating ? "true" : "false";
       allButton.textContent = isCustomerTranslating ? "..." : "全文译";
     }
+
+    const cancelAllButton = document.getElementById(CANCEL_ALL_BUTTON_ID);
+    if (cancelAllButton) {
+      cancelAllButton.disabled = isCustomerTranslating;
+      cancelAllButton.dataset.loading = isCustomerTranslating ? "true" : "false";
+    }
   }
 
   function placeButton() {
@@ -377,6 +404,7 @@
     }
     if (!document.getElementById(BUTTON_ID)) footer.appendChild(createButton());
     if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) footer.appendChild(createTranslateAllButton());
+    if (!document.getElementById(CANCEL_ALL_BUTTON_ID)) footer.appendChild(createCancelAllButton());
     dom.upsertMessageTranslateButtons(document, translateMessageNode);
     dom.restoreCustomerTranslations(document, customerTranslationCache);
     dom.syncMessageTranslateButtonStates(document);

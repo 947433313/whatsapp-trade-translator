@@ -10,6 +10,7 @@ const {
   insertCustomerTranslation,
   getMessageCacheKey,
   removeCustomerTranslation,
+  removeVisibleCustomerTranslations,
   readEditorText,
   restoreCustomerTranslations,
   replaceEditorText,
@@ -378,6 +379,38 @@ test("restoreCustomerTranslations skips messages cancelled in the current page",
 
   assert.equal(restored, 0);
   assert.equal(message.children.length, 0);
+});
+
+test("removeVisibleCustomerTranslations removes all visible translations and clears cache", () => {
+  const cache = new Map();
+  const root = element("main");
+  const first = root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[10:01] Customer:" }, "Need best offer ASAP"));
+  const second = root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[10:02] Me:" }, "Please check the price list."));
+  const untouched = root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[10:03] Customer:" }, "Ok"));
+
+  [first, second, untouched].forEach((message) => upsertMessageTranslateButtons(root, () => {}));
+  insertCustomerTranslation(first, {
+    precise: "需要最有竞争力的报价。",
+    reading: "客户在催报价。"
+  });
+  insertCustomerTranslation(second, {
+    precise: "请查看价格表。",
+    reading: "表达清楚。"
+  });
+  cache.set(getMessageCacheKey(first), { precise: "需要最有竞争力的报价。", reading: "客户在催报价。" });
+  cache.set(getMessageCacheKey(second), { precise: "请查看价格表。", reading: "表达清楚。" });
+  cache.set(getMessageCacheKey(untouched), { precise: "好的。", reading: "客户确认。" });
+
+  const removed = removeVisibleCustomerTranslations(root, cache);
+
+  assert.equal(removed, 2);
+  assert.equal(first.children.some((child) => child.className === "wgtt-message-translation"), false);
+  assert.equal(second.children.some((child) => child.className === "wgtt-message-translation"), false);
+  assert.equal(cache.has(getMessageCacheKey(first)), false);
+  assert.equal(cache.has(getMessageCacheKey(second)), false);
+  assert.equal(cache.has(getMessageCacheKey(untouched)), true);
+  assert.equal(first.children[0].textContent, "中");
+  assert.equal(second.children[0].textContent, "中");
 });
 
 test("restoreCustomerTranslations reattaches cached visible translations after WhatsApp remounts messages", () => {
