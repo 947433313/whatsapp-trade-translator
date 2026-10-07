@@ -7,47 +7,49 @@
     <link rel="stylesheet" href="options.css">
   </head>
   <body>
-    <div class="settings-shell">
-      <aside class="settings-sidebar" aria-label="设置分类">
-        <div class="brand">
-          <div class="brand-mark">译</div>
-          <div>
-            <h1>WhatsApp 外贸翻译助手</h1>
-            <p>外贸聊天翻译配置</p>
+    <div class="settings-dialog">
+      <div class="settings-shell">
+        <aside class="settings-sidebar" aria-label="设置分类">
+          <div class="brand">
+            <div class="brand-mark">译</div>
+            <div>
+              <h1>WhatsApp 外贸翻译助手</h1>
+              <p>外贸聊天翻译配置</p>
+            </div>
           </div>
-        </div>
 
-        <nav class="settings-nav">
-          <button type="button" class="nav-item is-active" data-section-target="quick-start">快速开始</button>
-          <button type="button" class="nav-item" data-section-target="api">API 连接</button>
-          <button type="button" class="nav-item" data-section-target="draft">输入翻译</button>
-          <button type="button" class="nav-item" data-section-target="messages">消息翻译</button>
-          <button type="button" class="nav-item" data-section-target="prompts">提示词</button>
-          <button type="button" class="nav-item" data-section-target="advanced">高级</button>
-        </nav>
+          <nav class="settings-nav">
+            <button type="button" class="nav-item is-active" data-section-target="quick-start">快速开始</button>
+            <button type="button" class="nav-item" data-section-target="api">API 连接</button>
+            <button type="button" class="nav-item" data-section-target="draft">输入翻译</button>
+            <button type="button" class="nav-item" data-section-target="messages">消息翻译</button>
+            <button type="button" class="nav-item" data-section-target="prompts">提示词</button>
+            <button type="button" class="nav-item" data-section-target="advanced">高级</button>
+          </nav>
 
-        <div class="sidebar-note">
-          <strong>隐私说明</strong>
-          <p>API 密钥只保存在 Chrome 本地扩展存储里。聊天内容只在点击翻译时用于本次请求。</p>
-        </div>
-      </aside>
-
-      <main class="settings-main">
-        <header class="page-header">
-          <div>
-            <p class="eyebrow">设置中心</p>
-            <h2>让翻译更稳定、更清楚、更适合外贸沟通</h2>
-            <p class="intro">这里集中管理 OpenAI 兼容 API、中文草稿目标语言、上下文读取、快捷键和提示词。</p>
+          <div class="sidebar-note">
+            <strong>隐私说明</strong>
+            <p>API 密钥只保存在 Chrome 本地扩展存储里。聊天内容只在点击翻译时用于本次请求。</p>
           </div>
-          <div class="header-actions">
-            <a class="secondary-link" href="https://web.whatsapp.com/" target="_blank" rel="noreferrer">打开 WhatsApp Web</a>
-          </div>
-        </header>
+        </aside>
 
-        <form id="settings-form">
-          <p id="status" class="status-banner" role="status" aria-live="polite"></p>
+        <main class="settings-main">
+          <header class="page-header">
+            <div>
+              <p class="eyebrow">设置中心</p>
+              <h2>翻译设置</h2>
+              <p class="intro">管理 API、目标语言、上下文、快捷键和提示词。</p>
+            </div>
+            <div class="header-actions">
+              <a class="secondary-link" href="https://web.whatsapp.com/" target="_blank" rel="noreferrer">打开 WhatsApp Web</a>
+            </div>
+          </header>
 
-          <section id="quick-start" class="settings-panel is-active" data-section="quick-start">
+          <form id="settings-form">
+            <div class="panel-scroll">
+              <p id="status" class="status-banner" role="status" aria-live="polite"></p>
+
+              <section id="quick-start" class="settings-panel is-active" data-section="quick-start">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Quick Start</p>
@@ -84,9 +86,9 @@
               <h4>推荐使用顺序</h4>
               <p>先在“API 连接”里填好 API Key 和模型，再到“输入翻译”选择目标语言。保存后刷新 WhatsApp Web 页面即可使用。</p>
             </div>
-          </section>
+              </section>
 
-          <section id="api" class="settings-panel" data-section="api">
+              <section id="api" class="settings-panel" data-section="api">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Connection</p>
@@ -129,9 +131,9 @@
                 <div><dt>OpenRouter</dt><dd>Base URL 通常是 https://openrouter.ai/api/v1，模型填写平台里的完整模型名。</dd></div>
               </dl>
             </div>
-          </section>
+              </section>
 
-          <section id="draft" class="settings-panel" data-section="draft">
+              <section id="draft" class="settings-panel" data-section="draft">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Draft Translation</p>
@@ -220,9 +222,9 @@
               <p>默认快捷键是 <strong>Alt + Shift + E</strong>。如果你想修改快捷键，请打开 Chrome 快捷键页面：</p>
               <code>chrome://extensions/shortcuts</code>
             </div>
-          </section>
+              </section>
 
-          <section id="messages" class="settings-panel" data-section="messages">
+              <section id="messages" class="settings-panel" data-section="messages">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Message Translation</p>
@@ -249,9 +251,9 @@
                 <p>“全取消”只清除当前可见的翻译结果，不会删除 WhatsApp 原文消息。</p>
               </article>
             </div>
-          </section>
+              </section>
 
-          <section id="prompts" class="settings-panel" data-section="prompts">
+              <section id="prompts" class="settings-panel" data-section="prompts">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Prompt</p>
@@ -282,9 +284,9 @@
                 <textarea id="customPrompt" rows="9" autocomplete="off" placeholder="例如：我的产品是工业风扇、电池风扇和户外便携风扇。翻译时要像美国销售人员在 WhatsApp 回复客户。语气自然、清楚、不要太正式。遇到价格、库存、MOQ、交期、付款方式时要准确，不要乱加承诺。客户如果语气简短，回复也要简短。"></textarea>
               </label>
             </div>
-          </section>
+              </section>
 
-          <section id="advanced" class="settings-panel" data-section="advanced">
+              <section id="advanced" class="settings-panel" data-section="advanced">
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Advanced</p>
@@ -308,17 +310,19 @@
               <h4>安装提醒</h4>
               <p>更新源码或安装包后，请到 <code>chrome://extensions/</code> 点击此扩展的“重新加载”，然后刷新 WhatsApp Web。</p>
             </div>
-          </section>
-
-          <footer class="save-bar">
-            <div>
-              <strong>保存全部设置</strong>
-              <span id="dirtyState">当前没有未保存修改</span>
+              </section>
             </div>
-            <button type="submit">保存设置</button>
-          </footer>
-        </form>
-      </main>
+
+            <footer class="save-bar">
+              <div>
+                <strong>保存全部设置</strong>
+                <span id="dirtyState">当前没有未保存修改</span>
+              </div>
+              <button type="submit">保存设置</button>
+            </footer>
+          </form>
+        </main>
+      </div>
     </div>
     <script src="../src/shared/prompt.js"></script>
     <script src="options.js"></script>

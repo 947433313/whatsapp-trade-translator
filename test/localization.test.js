@@ -107,6 +107,21 @@ test("options page groups settings into a professional sidebar layout", () => {
   assert.match(script, /data-section-target/);
 });
 
+test("options page uses a centered square app-window layout", () => {
+  const html = read("options/options.html");
+  const css = read("options/options.css");
+
+  assert.match(html, /class="settings-dialog"/);
+  assert.match(css, /\.settings-dialog/);
+  assert.match(css, /width:\s*min\(94vw,\s*940px\)/);
+  assert.match(css, /height:\s*min\(92vh,\s*760px\)/);
+  assert.match(css, /aspect-ratio:\s*1\s*\/\s*0\.82/);
+  assert.match(css, /\.settings-main[\s\S]*overflow:\s*hidden/);
+  assert.match(css, /\.panel-scroll[\s\S]*overflow-y:\s*auto/);
+  assert.match(css, /\.save-bar[\s\S]*position:\s*static/);
+  assert.doesNotMatch(css, /min-height:\s*100vh/);
+});
+
 test("README is localized and icon files exist", () => {
   const readme = read("README.md");
 
