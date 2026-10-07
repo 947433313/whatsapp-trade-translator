@@ -173,6 +173,25 @@ test("buildCustomerMessagePrompt can append custom instructions for customer tra
   assert.match(prompt, /PI 在这里表示形式发票/);
 });
 
+test("buildCustomerMessagePrompt protects ambiguous logistics abbreviations from overconfident translation", () => {
+  const prompt = buildCustomerMessagePrompt({
+    messageText: "Hw many cbn",
+    contextMessages: [
+      "Me: Yes, it already shipped from our factory in Hebei today.",
+      "Me: The goods have arrived. I'll count them accurately and get back to you"
+    ],
+    settings: { contextLimit: 2 }
+  });
+
+  assert.match(prompt, /CBM/);
+  assert.match(prompt, /CBN/);
+  assert.match(prompt, /CTN|CTNS/);
+  assert.match(prompt, /carton size|package size|packing size/i);
+  assert.match(prompt, /clarify with the customer/i);
+  assert.match(prompt, /do not translate CBN directly as cartons/i);
+  assert.match(prompt, /Hw many cbn/);
+});
+
 test("buildOwnMessagePrompt checks my sent message from seller perspective", () => {
   const prompt = buildOwnMessagePrompt({
     messageText: "Do you need the price quoted in US dollars or RMB?",

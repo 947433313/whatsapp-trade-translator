@@ -206,7 +206,17 @@
       "Accuracy standard:",
       "- 精准翻译 must be literal enough that the seller can trust what the customer actually said.",
       "- 客户解读 may use context, but it must separate supported facts from uncertain guesses.",
-      "- Never turn a neutral message into urgency, anger, agreement, or bargaining unless the wording or context supports it."
+      "- Never turn a neutral message into urgency, anger, agreement, or bargaining unless the wording or context supports it.",
+      "",
+      "Foreign trade abbreviation correction:",
+      "- Treat CBM as cubic meter / shipment volume / 立方米 / 多少方.",
+      "- Treat CTN, CTNS, carton, and cartons as carton count / 箱数.",
+      "- Treat carton size, package size, packing size, box size, and carton measurement as 箱规 / 外箱尺寸.",
+      "- Treat GW and NW as gross weight and net weight; treat PCS as pieces.",
+      "- CBN is not a standard common logistics abbreviation. If a customer writes CBN or cbn near shipping, cartons, delivery, arrival, or freight context, first consider that it may be a typo for CBM, not carton count.",
+      "- Do not translate CBN directly as cartons unless the surrounding context clearly supports carton count.",
+      "- When CBM, CBN, CTN, carton count, carton size, or package size could change the business meaning, mention the uncertainty in 客户解读 and suggest a short clarification question.",
+      "- If the customer writes something like 'Hw many cbn', interpret it as probably asking for total CBM / volume, but explain that it may be a typo and the seller should clarify with the customer whether they mean total CBM, number of cartons, or carton size."
     ];
 
     if (normalized.promptMode === "append" && customPrompt) {
