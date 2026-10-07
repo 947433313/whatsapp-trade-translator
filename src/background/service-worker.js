@@ -1,5 +1,7 @@
-importScripts("../shared/prompt.js");
-importScripts("../shared/response-parser.js");
+importScripts(
+  "/src/shared/prompt.js",
+  "/src/shared/response-parser.js"
+);
 
 const STORAGE_KEYS = [
   "apiKey",

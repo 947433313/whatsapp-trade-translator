@@ -49,3 +49,11 @@ test("background retries transient translation failures once", () => {
   assert.match(worker, /shouldRetryRequest/);
   assert.match(worker, /await delay/);
 });
+
+test("background imports shared scripts with extension-root paths", () => {
+  const worker = read("src/background/service-worker.js");
+
+  assert.match(worker, /importScripts\(\s*"\/src\/shared\/prompt\.js"/);
+  assert.match(worker, /"\/src\/shared\/response-parser\.js"\s*\)/);
+  assert.doesNotMatch(worker, /\.\.\/shared\//);
+});
