@@ -112,9 +112,13 @@ test("options page uses a centered square app-window layout", () => {
   const css = read("options/options.css");
 
   assert.match(html, /class="settings-dialog"/);
+  assert.match(css, /html[\s\S]*min-width:\s*780px/);
+  assert.match(css, /html[\s\S]*min-height:\s*640px/);
+  assert.match(css, /body[\s\S]*min-width:\s*780px/);
+  assert.match(css, /body[\s\S]*min-height:\s*640px/);
   assert.match(css, /\.settings-dialog/);
-  assert.match(css, /width:\s*min\(94vw,\s*940px\)/);
-  assert.match(css, /height:\s*min\(92vh,\s*760px\)/);
+  assert.match(css, /width:\s*min\(calc\(100vw - 32px\),\s*940px\)/);
+  assert.match(css, /height:\s*min\(calc\(100vh - 32px\),\s*760px\)/);
   assert.match(css, /aspect-ratio:\s*1\s*\/\s*0\.82/);
   assert.match(css, /\.settings-main[\s\S]*overflow:\s*hidden/);
   assert.match(css, /\.panel-scroll[\s\S]*overflow-y:\s*auto/);
