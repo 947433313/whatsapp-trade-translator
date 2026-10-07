@@ -126,6 +126,18 @@ test("options page uses a centered square app-window layout", () => {
   assert.doesNotMatch(css, /min-height:\s*100vh/);
 });
 
+test("message translation panel uses compact dark WhatsApp-style treatment", () => {
+  const css = read("src/content/content.css");
+
+  assert.match(css, /\.wgtt-message-translation[\s\S]*padding:\s*7px 9px/);
+  assert.match(css, /\.wgtt-message-translation[\s\S]*rgba\(23,\s*37,\s*35,\s*0\.94\)/);
+  assert.match(css, /\.wgtt-message-translation[\s\S]*radial-gradient/);
+  assert.match(css, /\.wgtt-message-translation-line \+ \.wgtt-message-translation-line[\s\S]*margin-top:\s*5px/);
+  assert.match(css, /\.wgtt-message-translation-line \+ \.wgtt-message-translation-line[\s\S]*padding-top:\s*5px/);
+  assert.match(css, /\.wgtt-message-translation-line--precise[\s\S]*line-height:\s*1\.35/);
+  assert.match(css, /\.wgtt-message-translation-line--reading[\s\S]*line-height:\s*1\.42/);
+});
+
 test("README is localized and icon files exist", () => {
   const readme = read("README.md");
 
