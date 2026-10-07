@@ -304,6 +304,26 @@ test("insertCustomerTranslation renders precise translation and customer reading
   assert.match(message.children[0].textContent, /客户解读：客户在催报价，语气比较急，但不是生气。/);
 });
 
+test("insertCustomerTranslation marks precise and reading lines for visual hierarchy", () => {
+  const doc = {
+    createElement(tagName) {
+      return element(tagName);
+    }
+  };
+  const message = element("div", { "data-pre-plain-text": "[10:01] Customer:" }, "Need best offer ASAP");
+  message.ownerDocument = doc;
+
+  insertCustomerTranslation(message, {
+    precise: "需要最有竞争力的报价，越快越好。",
+    reading: "客户在催报价，语气比较急，但不是生气。"
+  });
+
+  const translation = message.children[0];
+
+  assert.equal(translation.children[0].className, "wgtt-message-translation-line wgtt-message-translation-line--precise");
+  assert.equal(translation.children[1].className, "wgtt-message-translation-line wgtt-message-translation-line--reading");
+});
+
 test("getMessageCacheKey stays stable after a translation is inserted", () => {
   const message = element("div", { class: "message-in", "data-pre-plain-text": "[10:01] Customer:" }, "Need best offer ASAP");
   const before = getMessageCacheKey(message);

@@ -424,12 +424,12 @@
       wrapper.className = "wgtt-message-translation";
 
       const preciseNode = doc.createElement("div");
-      preciseNode.className = "wgtt-message-translation-line";
+      preciseNode.className = "wgtt-message-translation-line wgtt-message-translation-line--precise";
       preciseNode.textContent = `${preciseLabel}：${precise || missingPrecise}`;
       wrapper.appendChild(preciseNode);
 
       const readingNode = doc.createElement("div");
-      readingNode.className = "wgtt-message-translation-line";
+      readingNode.className = "wgtt-message-translation-line wgtt-message-translation-line--reading";
       readingNode.textContent = `${readingLabel}：${reading || missingReading}`;
       wrapper.appendChild(readingNode);
 
