@@ -14,7 +14,14 @@
     return text;
   }
 
+  function describeCaughtError(error, fallback = "翻译失败。") {
+    if (!error) return fallback;
+    const message = typeof error === "string" ? error : error.message || String(error);
+    return describeRuntimeError(message, fallback);
+  }
+
   return {
+    describeCaughtError,
     describeRuntimeError
   };
 });

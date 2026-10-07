@@ -74,6 +74,14 @@
     return message || fallback || "翻译失败。";
   }
 
+  function describeCaughtError(error, fallback) {
+    if (runtimeErrorTools && typeof runtimeErrorTools.describeCaughtError === "function") {
+      return runtimeErrorTools.describeCaughtError(error, fallback);
+    }
+    const message = typeof error === "string" ? error : error && error.message;
+    return describeLastRuntimeError(message || fallback || "翻译失败。");
+  }
+
   async function getSettings() {
     return new Promise((resolve) => {
       chrome.runtime.sendMessage({ type: "GET_SETTINGS" }, (response) => {
@@ -135,7 +143,7 @@
     } catch (error) {
       isTranslating = false;
       updateButtonState();
-      setStatus(error.message || "翻译失败。", true);
+      setStatus(describeCaughtError(error, "翻译失败。"), true);
     }
   }
 
@@ -181,7 +189,7 @@
       dom.syncMessageTranslateButtonStates(document);
       setStatus(inserted ? "客户消息已翻译。" : "翻译完成，但插入失败。", !inserted);
     } catch (error) {
-      setStatus(error.message || "客户消息翻译失败。", true);
+      setStatus(describeCaughtError(error, "客户消息翻译失败。"), true);
     } finally {
       isCustomerTranslating = false;
       updateButtonState();
@@ -224,7 +232,7 @@
       dom.syncMessageTranslateButtonStates(document);
       setStatus(inserted ? "这条消息已翻译。" : "翻译完成，但插入失败。", !inserted);
     } catch (error) {
-      setStatus(error.message || "消息翻译失败。", true);
+      setStatus(describeCaughtError(error, "消息翻译失败。"), true);
     } finally {
       translatingMessageNodes.delete(messageNode);
       updateButtonState();
@@ -265,7 +273,7 @@
       }
       setStatus(`已翻译当前可见消息 ${translatedCount} 条。`, false);
     } catch (error) {
-      setStatus(error.message || "全文翻译失败。", true);
+      setStatus(describeCaughtError(error, "全文翻译失败。"), true);
     } finally {
       isCustomerTranslating = false;
       updateButtonState();
