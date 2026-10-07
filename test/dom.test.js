@@ -313,6 +313,20 @@ test("getMessageCacheKey stays stable after a translation is inserted", () => {
   assert.equal(getMessageCacheKey(message), before);
 });
 
+test("insertCustomerTranslation renders seller labels for my own messages", () => {
+  const message = element("div", { class: "message-out", "data-pre-plain-text": "[10:02] Me:" }, "Please check the price list.");
+
+  insertCustomerTranslation(message, {
+    precise: "请查看价格表。",
+    reading: "表达清楚，语气中性，适合外贸沟通。"
+  });
+
+  assert.equal(message.children.length, 1);
+  assert.match(message.children[0].textContent, /原文译意：请查看价格表。/);
+  assert.match(message.children[0].textContent, /表达检查：表达清楚，语气中性，适合外贸沟通。/);
+  assert.doesNotMatch(message.children[0].textContent, /客户解读/);
+});
+
 test("restoreCustomerTranslations reattaches cached visible translations after WhatsApp remounts messages", () => {
   const cache = new Map([
     [
@@ -351,7 +365,8 @@ test("restoreCustomerTranslations also reattaches cached translations for my own
 
   assert.equal(restored, 1);
   assert.equal(remounted.children.length, 1);
-  assert.match(remounted.children[0].textContent, /精准翻译：请查看价格表。/);
+  assert.match(remounted.children[0].textContent, /原文译意：请查看价格表。/);
+  assert.match(remounted.children[0].textContent, /表达检查：这是卖家发出的说明消息。/);
 });
 
 test("upsertMessageTranslateButtons adds persistent translate buttons to incoming and outgoing messages", () => {

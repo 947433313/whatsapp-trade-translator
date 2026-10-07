@@ -153,9 +153,13 @@ async function requestChatCompletion({ normalized, prompt, system, apiKeyOverrid
   throw lastError;
 }
 
-async function translateCustomerMessage({ messageText, contextMessages, settings }) {
+async function translateCustomerMessage({ messageText, contextMessages, settings, speaker }) {
   const normalized = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(settings);
-  const prompt = globalThis.WhatsAppTranslatorPrompt.buildCustomerMessagePrompt({
+  const isOwnMessage = speaker === "me";
+  const promptBuilder = isOwnMessage
+    ? globalThis.WhatsAppTranslatorPrompt.buildOwnMessagePrompt
+    : globalThis.WhatsAppTranslatorPrompt.buildCustomerMessagePrompt;
+  const prompt = promptBuilder({
     messageText,
     contextMessages,
     settings: normalized
@@ -163,7 +167,10 @@ async function translateCustomerMessage({ messageText, contextMessages, settings
   const text = await requestChatCompletion({
     normalized,
     prompt,
-    system: "You translate and interpret customer WhatsApp messages into Chinese. Output strict JSON with precise and reading only."
+    system: isOwnMessage
+      ? "You translate the seller's own WhatsApp messages into Chinese and check expression quality. Output strict JSON with precise and reading only."
+      : "You translate and interpret customer WhatsApp messages into Chinese. Output strict JSON with precise and reading only.",
+    temperature: 0.1
   });
   const parsed = globalThis.WhatsAppTranslatorResponseParser.parseCustomerTranslation(text);
   if (!parsed.precise && !parsed.reading) {

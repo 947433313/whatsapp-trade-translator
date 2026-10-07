@@ -244,11 +244,76 @@
     ].join("\n");
   }
 
+  function buildOwnMessagePrompt({ messageText, contextMessages, settings }) {
+    const normalized = normalizeSettings(settings);
+    const context = compactLines(contextMessages).slice(-normalized.contextLimit);
+    const message = String(messageText || "").trim();
+    const customPrompt = normalized.customPrompt;
+
+    const defaultPrompt = [
+      "You are a Chinese translation and expression-check assistant for a seller's own sent WhatsApp message in international trade conversations.",
+      "",
+      "Your task is to translate the seller's own sent message into Simplified Chinese and check whether the seller's English expression is clear, natural, polite, and safe for foreign trade communication.",
+      "",
+      "Important role rule:",
+      "- The message to translate was sent by Me/the seller, not by the customer.",
+      "- Do not analyze it as the buyer's intent, mood, urgency, bargaining, anger, or hidden meaning.",
+      "- Use recent visible chat context only to understand references, products, quantities, currencies, and whether the seller's wording could be misunderstood.",
+      "",
+      "Output two separate Chinese fields:",
+      "1. 原文译意: a precise Simplified Chinese translation of what the seller's message means.",
+      "2. 表达检查: a short check of clarity, tone, possible misunderstanding, and whether the wording is suitable for WhatsApp foreign trade communication.",
+      "",
+      "Rules:",
+      "1. Preserve numbers, prices, currencies, model names, product names, shipping terms, payment terms, trade terms, and abbreviations exactly when important.",
+      "2. In 原文译意, stay close to the seller's original wording. Do not add facts or promises.",
+      "3. In 表达检查, only point out wording issues that are supported by the message or context.",
+      "4. If the wording is fine, say it is clear and suitable. Do not invent problems.",
+      "5. Output strict JSON only, with exactly these two string keys: precise, reading."
+    ];
+
+    if (normalized.promptMode === "append" && customPrompt) {
+      defaultPrompt.push("", "Additional user instructions:", customPrompt);
+    }
+
+    if (normalized.promptMode === "custom" && customPrompt) {
+      return [
+        "Use the user's custom seller-message translation instructions below.",
+        "",
+        "User custom instructions:",
+        customPrompt,
+        "",
+        "Mandatory output rules:",
+        "1. The target message was sent by Me/the seller, not the customer.",
+        "2. Always output Simplified Chinese.",
+        "3. Do not use 客户解读 or customer-intent analysis for this message.",
+        "4. Output strict JSON only, with exactly these two string keys: precise, reading.",
+        "",
+        "Recent visible chat context:",
+        context.length ? context.join("\n") : "(No context provided.)",
+        "",
+        "Seller's own sent WhatsApp message to translate and check:",
+        message
+      ].join("\n");
+    }
+
+    return [
+      ...defaultPrompt,
+      "",
+      "Recent visible chat context:",
+      context.length ? context.join("\n") : "(No context provided.)",
+      "",
+      "Seller's own sent WhatsApp message to translate and check:",
+      message
+    ].join("\n");
+  }
+
   return {
     DEFAULT_SETTINGS,
     PROMPT_MODES,
     STYLE_GUIDES,
     TARGET_LANGUAGES,
+    buildOwnMessagePrompt,
     buildCustomerMessagePrompt,
     buildTranslationPrompt,
     clampContextLimit,

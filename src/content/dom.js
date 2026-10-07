@@ -413,19 +413,24 @@
     return null;
   }
 
-  function createTranslationNode(doc, precise, reading) {
+  function createTranslationNode(doc, precise, reading, labels) {
+    const preciseLabel = labels?.precise || "精准翻译";
+    const readingLabel = labels?.reading || "客户解读";
+    const missingPrecise = labels?.missingPrecise || `未返回${preciseLabel}。`;
+    const missingReading = labels?.missingReading || `未返回${readingLabel}。`;
+
     if (doc && typeof doc.createElement === "function") {
       const wrapper = doc.createElement("div");
       wrapper.className = "wgtt-message-translation";
 
       const preciseNode = doc.createElement("div");
       preciseNode.className = "wgtt-message-translation-line";
-      preciseNode.textContent = `精准翻译：${precise || "未返回精准翻译。"}`;
+      preciseNode.textContent = `${preciseLabel}：${precise || missingPrecise}`;
       wrapper.appendChild(preciseNode);
 
       const readingNode = doc.createElement("div");
       readingNode.className = "wgtt-message-translation-line";
-      readingNode.textContent = `客户解读：${reading || "未返回客户解读。"}`;
+      readingNode.textContent = `${readingLabel}：${reading || missingReading}`;
       wrapper.appendChild(readingNode);
 
       return wrapper;
@@ -433,7 +438,7 @@
 
     return {
       className: "wgtt-message-translation",
-      textContent: `精准翻译：${precise || "未返回精准翻译。"}\n客户解读：${reading || "未返回客户解读。"}`,
+      textContent: `${preciseLabel}：${precise || missingPrecise}\n${readingLabel}：${reading || missingReading}`,
       children: [],
       parentElement: null,
       matches(selector) {
@@ -468,7 +473,15 @@
     if (!messageNode || typeof messageNode.appendChild !== "function") return false;
     removeExistingCustomerTranslation(messageNode);
     const doc = messageNode.ownerDocument || (typeof document !== "undefined" ? document : null);
-    const node = createTranslationNode(doc, translation?.precise, translation?.reading);
+    const labels = isOutgoingMessageNode(messageNode)
+      ? {
+          precise: "原文译意",
+          reading: "表达检查",
+          missingPrecise: "未返回原文译意。",
+          missingReading: "未返回表达检查。"
+        }
+      : null;
+    const node = createTranslationNode(doc, translation?.precise, translation?.reading, labels);
     messageNode.appendChild(node);
     return true;
   }
@@ -571,6 +584,7 @@
     getVisibleIncomingMessageItems,
     getVisibleMessageItems,
     getMessageText: normalizeMessageText,
+    isOutgoingMessageNode,
     insertCustomerTranslation,
     readEditorText,
     restoreCustomerTranslations,

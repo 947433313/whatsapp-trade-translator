@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
+  buildOwnMessagePrompt,
   buildCustomerMessagePrompt,
   buildTranslationPrompt,
   clampContextLimit,
@@ -170,4 +171,18 @@ test("buildCustomerMessagePrompt can append custom instructions for customer tra
   assert.match(prompt, /Additional user instructions/);
   assert.match(prompt, /我的产品是户外电池风扇/);
   assert.match(prompt, /PI 在这里表示形式发票/);
+});
+
+test("buildOwnMessagePrompt checks my sent message from seller perspective", () => {
+  const prompt = buildOwnMessagePrompt({
+    messageText: "Do you need the price quoted in US dollars or RMB?",
+    contextMessages: ["Customer: RMB", "Me: Do you need the price quoted in US dollars or RMB?"],
+    settings: { contextLimit: 2 }
+  });
+
+  assert.match(prompt, /seller's own sent WhatsApp message/i);
+  assert.match(prompt, /表达检查/);
+  assert.doesNotMatch(prompt, /客户解读/);
+  assert.doesNotMatch(prompt, /customer's intent/i);
+  assert.match(prompt, /Do you need the price quoted in US dollars or RMB\?/);
 });

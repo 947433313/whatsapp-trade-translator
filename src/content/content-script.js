@@ -28,6 +28,12 @@
     }
   }
 
+  function getRememberedCustomerTranslation(messageNode) {
+    const key = dom.getMessageCacheKey(messageNode);
+    if (!key) return null;
+    return customerTranslationCache.get(key) || null;
+  }
+
   function getEditor() {
     return dom.findDraftEditorFromRoot(document);
   }
@@ -127,7 +133,7 @@
     }
   }
 
-  function sendCustomerTranslationRequest(messageText, settings) {
+  function sendCustomerTranslationRequest(messageText, settings, speaker = "customer") {
     const contextMessages = settings.autoReadContext
       ? dom.extractVisibleMessages(document, settings.contextLimit)
       : [];
@@ -136,6 +142,7 @@
       chrome.runtime.sendMessage({
         type: "TRANSLATE_CUSTOMER_MESSAGE",
         messageText,
+        speaker,
         contextMessages,
         settings
       }, (response) => {
@@ -182,13 +189,26 @@
       return;
     }
 
+    if (hasCustomerTranslation(messageNode)) {
+      setStatus("这条消息已翻译。", false);
+      return;
+    }
+
+    const cachedTranslation = getRememberedCustomerTranslation(messageNode);
+    if (cachedTranslation) {
+      const restored = dom.insertCustomerTranslation(messageNode, cachedTranslation);
+      setStatus(restored ? "已显示上次翻译。" : "翻译已缓存，但插入失败。", !restored);
+      return;
+    }
+
     translatingMessageNodes.add(messageNode);
     updateButtonState();
     setStatus("正在翻译这条消息...", false);
 
     try {
       const settings = await refreshSettings();
-      const translation = await sendCustomerTranslationRequest(messageText, settings);
+      const speaker = dom.isOutgoingMessageNode(messageNode) ? "me" : "customer";
+      const translation = await sendCustomerTranslationRequest(messageText, settings, speaker);
       const inserted = dom.insertCustomerTranslation(messageNode, translation);
       if (inserted) rememberCustomerTranslation(messageNode, translation);
       setStatus(inserted ? "这条消息已翻译。" : "翻译完成，但插入失败。", !inserted);
