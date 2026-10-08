@@ -590,7 +590,10 @@
     try {
       const transfer = new DataTransfer();
       fileRecords.map(dataUrlToFile).forEach((file) => transfer.items.add(file));
-      Object.defineProperty(input, "files", { value: transfer.files, configurable: true });
+      // Update the DOM's native FileList so the page world can read it too.
+      const setFiles = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "files")?.set;
+      if (!setFiles) throw new Error("当前浏览器不支持素材文件传入，请使用 WhatsApp 附件按钮选择文件。");
+      setFiles.call(input, transfer.files);
       input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
       input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     } catch (error) {
