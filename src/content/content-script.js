@@ -368,10 +368,9 @@
     return bar;
   }
 
-  function createIcon(name) {
+  function createIcon() {
     const span = document.createElement("span");
     span.className = "wgtt-material-icon";
-    span.textContent = name;
     span.setAttribute("aria-hidden", "true");
     return span;
   }
@@ -462,14 +461,83 @@
   }
 
   function chooseFileInput(kind) {
-    const inputs = Array.from(document.querySelectorAll("input[type=\"file\"]"));
+    const inputs = Array.from(document.querySelectorAll("input[type=\"file\"]")).filter((input) => {
+      return !input.closest(`#${MATERIAL_DOCK_ID}`) && !input.closest(`#${ACTION_BAR_ID}`);
+    });
     if (!inputs.length) return null;
-    const imageInput = inputs.find((input) => /image|video/i.test(input.getAttribute("accept") || ""));
-    const documentInput = inputs.find((input) => !/image|video/i.test(input.getAttribute("accept") || ""));
+    const newestInputs = inputs.slice().reverse();
+    const imageInput = newestInputs.find((input) => /image|video/i.test(input.getAttribute("accept") || ""));
+    const documentInput = newestInputs.find((input) => !/image|video/i.test(input.getAttribute("accept") || ""));
     return kind === "image" ? (imageInput || inputs[inputs.length - 1]) : (documentInput || inputs[inputs.length - 1]);
   }
 
-  function findWhatsAppAttachmentPreview(kind) {
+  function findAttachmentMenuButton() {
+    const editor = getEditor();
+    const footer = editor?.closest("footer");
+    if (!footer) return null;
+    const controls = Array.from(footer.querySelectorAll("button, [role=\"button\"]"));
+    return controls.find((control) => {
+      const label = [
+        control.getAttribute("aria-label"),
+        control.getAttribute("title"),
+        control.getAttribute("data-testid"),
+        control.textContent
+      ].filter(Boolean).join(" ").toLowerCase();
+      return (
+        /attach|attachment|附件|附加|添加|\+/.test(label) ||
+        control.querySelector("[data-icon*=\"plus\"], [data-icon*=\"attach\"], [data-testid*=\"attach\"]")
+      );
+    }) || null;
+  }
+
+  function openWhatsAppAttachmentMenu() {
+    const button = findAttachmentMenuButton();
+    if (!button) return false;
+    button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window }));
+    button.click();
+    return true;
+  }
+
+  function waitForWhatsAppFileInput(kind, timeoutMs = 1200) {
+    const startedAt = Date.now();
+    return new Promise((resolve) => {
+      const check = () => {
+        const input = chooseFileInput(kind);
+        if (input) {
+          resolve(input);
+          return;
+        }
+        if (Date.now() - startedAt >= timeoutMs) {
+          resolve(null);
+          return;
+        }
+        window.setTimeout(check, 80);
+      };
+      check();
+    });
+  }
+
+  function getWhatsAppAttachmentPreviewCandidates(kind) {
+    const selectors = [
+      kind === "image" ? "img[src^=\"blob:\"], video[src^=\"blob:\"]" : "",
+      "[role=\"dialog\"]",
+      "[aria-modal=\"true\"]",
+      "[data-testid*=\"media\"]",
+      "[data-testid*=\"document\"]",
+      "[data-testid*=\"preview\"]",
+      "[data-testid*=\"drawer\"]",
+      "[aria-label*=\"Add a caption\"]",
+      "[aria-label*=\"添加说明\"]",
+      "[aria-label*=\"添加标题\"]"
+    ].filter(Boolean);
+    return Array.from(new Set(selectors.flatMap((selector) => Array.from(document.querySelectorAll(selector)))));
+  }
+
+  function snapshotWhatsAppAttachmentPreview(kind) {
+    return new WeakSet(getWhatsAppAttachmentPreviewCandidates(kind));
+  }
+
+  function findWhatsAppAttachmentPreview(kind, ignoredNodes = new WeakSet()) {
     const isPluginNode = (node) => {
       return Boolean(node && (
         node.closest(`#${MATERIAL_DOCK_ID}`) ||
@@ -479,35 +547,21 @@
       ));
     };
     const isVisibleNode = (node) => {
-      if (!node || isPluginNode(node)) return false;
+      if (!node || ignoredNodes.has(node) || isPluginNode(node)) return false;
       if (node.closest("footer")) return false;
+      if (node.closest("[data-testid=\"msg-container\"], .message-in, .message-out")) return false;
       const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
       return !rect || rect.width > 0 || rect.height > 0;
     };
-    const mediaSelector = kind === "image"
-      ? "img[src^=\"blob:\"], video[src^=\"blob:\"]"
-      : "[role=\"dialog\"], [data-testid*=\"media\"], [data-testid*=\"document\"]";
-    const media = Array.from(document.querySelectorAll(mediaSelector)).find(isVisibleNode);
-    if (media) return media;
 
-    const previewSelectors = [
-      "[data-testid*=\"media-editor\"]",
-      "[data-testid*=\"preview\"]",
-      "[aria-label*=\"Add a caption\"]",
-      "[aria-label*=\"添加说明\"]",
-      "[aria-label*=\"添加标题\"]",
-      "[role=\"dialog\"]"
-    ];
-    return previewSelectors
-      .flatMap((selector) => Array.from(document.querySelectorAll(selector)))
-      .find(isVisibleNode) || null;
+    return getWhatsAppAttachmentPreviewCandidates(kind).find(isVisibleNode) || null;
   }
 
-  function waitForWhatsAppAttachmentPreview(kind, timeoutMs = 1800) {
+  function waitForWhatsAppAttachmentPreview(kind, baselinePreview, timeoutMs = 2200) {
     const startedAt = Date.now();
     return new Promise((resolve) => {
       const check = () => {
-        if (findWhatsAppAttachmentPreview(kind)) {
+        if (findWhatsAppAttachmentPreview(kind, baselinePreview)) {
           resolve(true);
           return;
         }
@@ -526,7 +580,9 @@
       setStatus("这个素材组还没有添加文件，请先到设置页维护。", true);
       return false;
     }
-    const input = chooseFileInput(kind);
+    const baselinePreview = snapshotWhatsAppAttachmentPreview(kind);
+    openWhatsAppAttachmentMenu();
+    const input = await waitForWhatsAppFileInput(kind);
     if (!input || typeof DataTransfer === "undefined") {
       setStatus("没有找到 WhatsApp 附件入口。请先点一下 WhatsApp 的 + 号，再重试。", true);
       return false;
@@ -545,17 +601,17 @@
     const dock = document.getElementById(MATERIAL_DOCK_ID);
     if (dock) dock.dataset.open = "false";
     setStatus("正在打开 WhatsApp 预览...", false);
-    const previewOpened = await waitForWhatsAppAttachmentPreview(kind);
+    const previewOpened = await waitForWhatsAppAttachmentPreview(kind, baselinePreview);
     if (!previewOpened) {
       setStatus(
         kind === "image"
-          ? "没有打开 WhatsApp 图片预览。请先点 WhatsApp 的 + 号选择照片和视频，再点素材重试。"
-          : "没有打开 WhatsApp 文件预览。请先点 WhatsApp 的 + 号选择文档，再点素材重试。",
+          ? "没有打开新的 WhatsApp 图片预览。请先点 WhatsApp 的 + 号选择照片和视频，再点素材重试。"
+          : "没有打开新的 WhatsApp 文件预览。请先点 WhatsApp 的 + 号选择文档，再点素材重试。",
         true
       );
       return false;
     }
-    setStatus(`已打开 WhatsApp 预览：${fileRecords.length} 个素材，发送前请确认。`, false);
+    setStatus(`已打开 WhatsApp 预览：${fileRecords.length} 个素材，请点 WhatsApp 发送按钮确认。`, false);
     return true;
   }
 
@@ -620,7 +676,7 @@
     panel.innerHTML = "";
     const header = document.createElement("div");
     header.className = "wgtt-material-header";
-    header.appendChild(createIcon("▦"));
+    header.appendChild(createIcon());
     const title = document.createElement("strong");
     title.textContent = "快捷素材";
     header.appendChild(title);
@@ -674,7 +730,7 @@
     dock.dataset.open = "false";
     dock.innerHTML = `
       <div class="wgtt-material-rail" title="快捷素材"></div>
-      <button type="button" class="wgtt-material-trigger" title="快捷素材" aria-label="打开快捷素材">▦</button>
+      <button type="button" class="wgtt-material-trigger" title="快捷素材" aria-label="打开快捷素材"></button>
       <div class="wgtt-material-panel" role="dialog" aria-label="快捷素材"></div>
     `;
     dock.addEventListener("mouseenter", () => {

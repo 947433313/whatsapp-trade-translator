@@ -163,7 +163,10 @@ test("material rail keeps the page quiet until hover by using an icon trigger", 
   const contentScript = read("src/content/content-script.js");
   const css = read("src/content/content.css");
 
-  assert.match(contentScript, /aria-label="打开快捷素材">▦<\/button>/);
+  assert.match(contentScript, /aria-label="打开快捷素材"><\/button>/);
+  assert.doesNotMatch(contentScript, />▦</);
+  assert.match(css, /\.wgtt-material-trigger::before/);
+  assert.match(css, /\.wgtt-material-icon::before/);
   assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*clamp\(140px,\s*24vw,\s*260px\)/);
   assert.match(css, /\.wgtt-material-trigger[\s\S]*width:\s*32px/);
   assert.match(css, /\.wgtt-material-trigger[\s\S]*min-width:\s*0/);
@@ -172,12 +175,17 @@ test("material rail keeps the page quiet until hover by using an icon trigger", 
 test("material image sending waits for WhatsApp preview before showing success", () => {
   const contentScript = read("src/content/content-script.js");
 
+  assert.match(contentScript, /openWhatsAppAttachmentMenu/);
+  assert.match(contentScript, /waitForWhatsAppFileInput/);
+  assert.match(contentScript, /snapshotWhatsAppAttachmentPreview/);
   assert.match(contentScript, /waitForWhatsAppAttachmentPreview/);
+  assert.match(contentScript, /baselinePreview/);
+  assert.match(contentScript, /ignoredNodes\.has\(node\)/);
   assert.match(contentScript, /node\.closest\(`#\$\{MATERIAL_DOCK_ID\}`\)/);
   assert.match(contentScript, /node\.closest\(`#\$\{ACTION_BAR_ID\}`\)/);
   assert.match(contentScript, /正在打开 WhatsApp 预览/);
   assert.match(contentScript, /已打开 WhatsApp 预览/);
-  assert.match(contentScript, /没有打开 WhatsApp 图片预览/);
+  assert.match(contentScript, /没有打开新的 WhatsApp 图片预览/);
   assert.doesNotMatch(contentScript, /已添加 \$\{fileRecords\.length\} 个素材到 WhatsApp 预览/);
 });
 

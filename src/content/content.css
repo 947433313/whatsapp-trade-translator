@@ -153,6 +153,23 @@
   transition: opacity 140ms ease, transform 140ms ease, background 140ms ease;
 }
 
+.wgtt-material-trigger::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background:
+    linear-gradient(#cffff7 0 0) 0 0 / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 5px 0 / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 10px 0 / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 0 5px / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 5px 5px / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 10px 5px / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 0 10px / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 5px 10px / 3px 3px no-repeat,
+    linear-gradient(#cffff7 0 0) 10px 10px / 3px 3px no-repeat;
+}
+
 #wgtt-material-dock[data-hover="true"] .wgtt-material-trigger,
 #wgtt-material-dock[data-open="true"] .wgtt-material-trigger {
   opacity: 1;
@@ -206,6 +223,23 @@
   background: rgba(13, 148, 136, 0.32);
   color: #bff8ee;
   font-size: 13px;
+}
+
+.wgtt-material-icon::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  background:
+    linear-gradient(#bff8ee 0 0) 0 0 / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 5px 0 / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 10px 0 / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 0 5px / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 5px 5px / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 10px 5px / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 0 10px / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 5px 10px / 3px 3px no-repeat,
+    linear-gradient(#bff8ee 0 0) 10px 10px / 3px 3px no-repeat;
 }
 
 .wgtt-material-tabs {
