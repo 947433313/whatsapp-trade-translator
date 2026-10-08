@@ -369,7 +369,9 @@
   }
 
   function getVisibleIncomingMessageItems(root, limit) {
-    return getVisibleMessageItems(root, limit).filter((item) => !isOutgoingMessageNode(item.node));
+    const capped = Math.min(50, Math.max(0, Number.parseInt(limit, 10) || 0));
+    const incoming = getVisibleMessageItems(root, 0).filter((item) => !isOutgoingMessageNode(item.node));
+    return capped ? incoming.slice(-capped) : incoming;
   }
 
   function getMessageCacheKey(messageNode) {

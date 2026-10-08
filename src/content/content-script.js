@@ -138,6 +138,10 @@
       setStatus("请先输入中文。", true);
       return;
     }
+    const readRawDraft = () => String(typeof editor.value === "string"
+      ? editor.value
+      : editor.innerText || editor.textContent || "");
+    const originalDraft = readRawDraft();
 
     isTranslating = true;
     updateButtonState();
@@ -167,8 +171,15 @@
           return;
         }
 
+        if (getEditor() !== editor || readRawDraft() !== originalDraft) {
+          setStatus("草稿或聊天已变化，已保留当前内容；需要时请重新翻译。", true);
+          return;
+        }
+
         dom.replaceEditorText(editor, response.translation).then((replaced) => {
           setStatus(replaced ? "已翻译。" : "翻译完成，但写入输入框失败。", !replaced);
+        }).catch((error) => {
+          setStatus(describeCaughtError(error, "翻译完成，但写入输入框失败。"), true);
         });
       });
     } catch (error) {

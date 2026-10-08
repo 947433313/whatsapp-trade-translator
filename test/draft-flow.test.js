@@ -1,0 +1,102 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(path.join(__dirname, "../src/content/content-script.js"), "utf8");
+const start = source.indexOf("  async function translateDraft() {");
+const end = source.indexOf("  function sendCustomerTranslationRequest(", start);
+
+function setup(options = {}) {
+  const editor = { text: "原始草稿", value: "原始草稿" };
+  let activeEditor = editor;
+  let respond;
+  const writes = [];
+  const statuses = [];
+  const context = vm.createContext({
+    isTranslating: false,
+    getEditor: () => activeEditor,
+    dom: {
+      readEditorText: (node) => node?.text || "",
+      extractVisibleMessages: () => [],
+      replaceEditorText: async (node, value) => {
+        if (options.rejectWrite) throw new Error("输入框写入异常");
+        writes.push([node, value]);
+        node.text = value;
+        node.value = value;
+        return true;
+      }
+    },
+    refreshSettings: async () => ({ autoReadContext: false }),
+    updateButtonState: () => {},
+    setStatus: (...args) => statuses.push(args),
+    chrome: { runtime: { sendMessage: (_message, callback) => { respond = callback; } } },
+    describeLastRuntimeError: () => "runtime error",
+    describeCaughtError: (error) => error.message,
+    document: {}
+  });
+  vm.runInContext(source.slice(start, end), context);
+  return {
+    editor,
+    writes,
+    statuses,
+    run: context.translateDraft,
+    setActiveEditor: (value) => { activeEditor = value; },
+    respond: (translation) => respond({ ok: true, translation })
+  };
+}
+
+test("a completed draft translation preserves text edited while the API was running", async () => {
+  const flow = setup();
+  await flow.run();
+  flow.editor.text = "用户后来修改的草稿";
+  flow.editor.value = "用户后来修改的草稿";
+  flow.respond("Translated old draft");
+  await Promise.resolve();
+
+  assert.equal(flow.editor.text, "用户后来修改的草稿");
+  assert.equal(flow.writes.length, 0);
+  assert.match(flow.statuses.at(-1)[0], /草稿.*变化/);
+});
+
+test("a whitespace-only draft edit is still preserved", async () => {
+  const flow = setup();
+  await flow.run();
+  flow.editor.value = "原始草稿 ";
+  flow.respond("Translated old draft");
+  await Promise.resolve();
+
+  assert.equal(flow.writes.length, 0);
+  assert.equal(flow.editor.value, "原始草稿 ");
+});
+
+test("a completed draft translation never writes into a different chat", async () => {
+  const flow = setup();
+  await flow.run();
+  flow.setActiveEditor({ text: "其他聊天的草稿" });
+  flow.respond("Translated old draft");
+  await Promise.resolve();
+
+  assert.equal(flow.writes.length, 0);
+});
+
+test("an unchanged draft receives its translation", async () => {
+  const flow = setup();
+  await flow.run();
+  flow.respond("Translated draft");
+  await Promise.resolve();
+
+  assert.equal(flow.editor.text, "Translated draft");
+});
+
+test("a failed editor write reports an error instead of losing the failure", async () => {
+  const flow = setup({ rejectWrite: true });
+  await flow.run();
+  flow.respond("Translated draft");
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(flow.editor.text, "原始草稿");
+  assert.match(flow.statuses.at(-1)[0], /输入框写入异常/);
+  assert.equal(flow.statuses.at(-1)[1], true);
+});

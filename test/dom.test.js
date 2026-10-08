@@ -200,6 +200,15 @@ test("getVisibleIncomingMessageItems excludes my own messages from full translat
   assert.deepEqual(items.map((item) => item.text), ["Can you do 1k pcs?", "Need best offer ASAP"]);
 });
 
+test("getVisibleIncomingMessageItems applies the limit after excluding my replies", () => {
+  const root = element("main");
+  root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[10:01] Customer:" }, "First customer question"));
+  root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[10:02] Me:" }, "My first reply"));
+  root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[10:03] Me:" }, "My second reply"));
+
+  assert.deepEqual(getVisibleIncomingMessageItems(root, 1).map((item) => item.text), ["First customer question"]);
+});
+
 test("getVisibleIncomingMessageItems excludes right-aligned sent messages without message-out class", () => {
   const originalWindow = global.window;
   global.window = {
