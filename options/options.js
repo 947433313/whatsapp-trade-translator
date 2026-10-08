@@ -14,6 +14,7 @@
     testApi: document.getElementById("testApi"),
     testApiQuick: document.getElementById("testApiQuick"),
     testApiAdvanced: document.getElementById("testApiAdvanced"),
+    copyShortcutUrl: document.getElementById("copyShortcutUrl"),
     status: document.getElementById("status"),
     apiStatus: document.getElementById("apiStatus"),
     currentModel: document.getElementById("currentModel"),
@@ -225,6 +226,15 @@
     });
   }
 
+  async function copyShortcutUrl() {
+    try {
+      await navigator.clipboard.writeText("chrome://extensions/shortcuts");
+      setStatus("快捷键地址已复制，请粘贴到 Chrome 地址栏打开。", false);
+    } catch (error) {
+      setStatus("请手动复制：chrome://extensions/shortcuts", true);
+    }
+  }
+
   function escapePreview(value, maxLength = 88) {
     const text = String(value || "").replace(/\s+/g, " ").trim();
     return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
@@ -397,6 +407,7 @@
   [fields.testApi, fields.testApiQuick, fields.testApiAdvanced].forEach((button) => {
     if (button) button.addEventListener("click", testApiConnection);
   });
+  if (fields.copyShortcutUrl) fields.copyShortcutUrl.addEventListener("click", copyShortcutUrl);
 
   fields.addPhrase.addEventListener("click", addPhrase);
   fields.addImageGroup.addEventListener("click", () => addFileGroup("image").catch((error) => setStatus(error.message || "添加图片组失败。", true)));

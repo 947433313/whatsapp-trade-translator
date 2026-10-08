@@ -561,7 +561,7 @@
     dock.dataset.open = "false";
     dock.innerHTML = `
       <div class="wgtt-material-rail" title="快捷素材"></div>
-      <button type="button" class="wgtt-material-trigger" aria-label="打开快捷素材">素材</button>
+      <button type="button" class="wgtt-material-trigger" title="快捷素材" aria-label="打开快捷素材">▦</button>
       <div class="wgtt-material-panel" role="dialog" aria-label="快捷素材"></div>
     `;
     dock.addEventListener("mouseenter", () => {

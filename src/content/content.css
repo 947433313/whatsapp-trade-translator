@@ -97,7 +97,7 @@
   right: 150px;
   bottom: 64px;
   z-index: 2147483646;
-  width: 290px;
+  width: clamp(140px, 24vw, 260px);
   height: 24px;
   pointer-events: auto;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -129,7 +129,8 @@
   align-items: center;
   justify-content: center;
   height: 28px;
-  min-width: 48px;
+  width: 32px;
+  min-width: 0;
   border: 0;
   border-radius: 8px;
   background: #0f766e;

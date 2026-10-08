@@ -80,7 +80,7 @@
 
             <div class="quick-actions">
               <button id="testApiQuick" type="button" class="secondary-button">测试 API</button>
-              <a class="secondary-link" href="chrome://extensions/shortcuts">修改 Chrome 快捷键</a>
+              <button id="copyShortcutUrl" type="button" class="secondary-button">复制快捷键地址</button>
             </div>
 
             <div class="help-card">
@@ -220,7 +220,7 @@
 
             <div class="shortcut-card">
               <h4>快捷键</h4>
-              <p>默认快捷键是 <strong>Alt + Shift + E</strong>。如果你想修改快捷键，请打开 Chrome 快捷键页面：</p>
+              <p>默认快捷键是 <strong>Alt + Shift + E</strong>。如果你想修改快捷键，请复制下面地址，粘贴到 Chrome 地址栏打开：</p>
               <code>chrome://extensions/shortcuts</code>
             </div>
               </section>
@@ -297,38 +297,52 @@
             </div>
 
             <div class="materials-layout">
-              <article class="material-editor">
-                <h4>常用话术</h4>
-                <div class="mini-form">
-                  <input id="phraseTitle" type="text" placeholder="标题，例如：确认库存">
-                  <input id="phraseCategory" type="text" placeholder="分类，例如：报价 / 物流">
-                  <textarea id="phraseBody" rows="4" placeholder="英文话术内容，点击后会插入 WhatsApp 输入框"></textarea>
-                  <button id="addPhrase" type="button" class="secondary-button">添加话术</button>
-                </div>
-                <div id="phraseList" class="material-list"></div>
-              </article>
+              <div class="material-editors">
+                <article class="material-editor material-editor--phrase">
+                  <h4>常用话术</h4>
+                  <div class="mini-form">
+                    <input id="phraseTitle" type="text" placeholder="标题，例如：确认库存">
+                    <input id="phraseCategory" type="text" placeholder="分类，例如：报价 / 物流">
+                    <textarea id="phraseBody" rows="4" placeholder="英文话术内容，点击后会插入 WhatsApp 输入框"></textarea>
+                    <button id="addPhrase" type="button" class="secondary-button">添加话术</button>
+                  </div>
+                </article>
 
-              <article class="material-editor">
-                <h4>图片组合</h4>
-                <div class="mini-form">
-                  <input id="imageGroupTitle" type="text" placeholder="组合名称，例如：LY-F03 图片">
-                  <input id="imageGroupCategory" type="text" placeholder="分类，例如：风扇 / 电池">
-                  <input id="imageGroupFiles" type="file" accept="image/*" multiple>
-                  <button id="addImageGroup" type="button" class="secondary-button">添加图片组</button>
-                </div>
-                <div id="imageGroupList" class="material-list"></div>
-              </article>
+                <article class="material-editor">
+                  <h4>图片组合</h4>
+                  <div class="mini-form">
+                    <input id="imageGroupTitle" type="text" placeholder="组合名称，例如：LY-F03 图片">
+                    <input id="imageGroupCategory" type="text" placeholder="分类，例如：风扇 / 电池">
+                    <input id="imageGroupFiles" type="file" accept="image/*" multiple>
+                    <button id="addImageGroup" type="button" class="secondary-button">添加图片组</button>
+                  </div>
+                </article>
 
-              <article class="material-editor">
-                <h4>文件组合</h4>
-                <div class="mini-form">
-                  <input id="fileGroupTitle" type="text" placeholder="组合名称，例如：报价单 + 规格书">
-                  <input id="fileGroupCategory" type="text" placeholder="分类，例如：报价 / 资料">
-                  <input id="fileGroupFiles" type="file" multiple>
-                  <button id="addFileGroup" type="button" class="secondary-button">添加文件组</button>
-                </div>
-                <div id="fileGroupList" class="material-list"></div>
-              </article>
+                <article class="material-editor">
+                  <h4>文件组合</h4>
+                  <div class="mini-form">
+                    <input id="fileGroupTitle" type="text" placeholder="组合名称，例如：报价单 + 规格书">
+                    <input id="fileGroupCategory" type="text" placeholder="分类，例如：报价 / 资料">
+                    <input id="fileGroupFiles" type="file" multiple>
+                    <button id="addFileGroup" type="button" class="secondary-button">添加文件组</button>
+                  </div>
+                </article>
+              </div>
+
+              <div class="material-management">
+                <article class="material-list-card">
+                  <h4>话术列表</h4>
+                  <div id="phraseList" class="material-list"></div>
+                </article>
+                <article class="material-list-card">
+                  <h4>图片组列表</h4>
+                  <div id="imageGroupList" class="material-list"></div>
+                </article>
+                <article class="material-list-card">
+                  <h4>文件组列表</h4>
+                  <div id="fileGroupList" class="material-list"></div>
+                </article>
+              </div>
             </div>
 
             <div class="help-card">

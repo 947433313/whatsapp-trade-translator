@@ -137,6 +137,38 @@ test("content script exposes a hover material rail and compact popup styles", ()
   assert.match(css, /\.wgtt-material-rail/);
 });
 
+test("shortcut help copies the Chrome shortcut address instead of opening a blocked local URL", () => {
+  const html = read("options/options.html");
+  const script = read("options/options.js");
+
+  assert.doesNotMatch(html, /href="chrome:\/\/extensions\/shortcuts"/);
+  assert.match(html, /id="copyShortcutUrl"/);
+  assert.match(script, /copyShortcutUrl/);
+  assert.match(script, /navigator\.clipboard\.writeText\("chrome:\/\/extensions\/shortcuts"\)/);
+});
+
+test("materials settings are arranged as roomy editors with separate management lists", () => {
+  const html = read("options/options.html");
+  const css = read("options/options.css");
+
+  assert.match(html, /class="material-editors"/);
+  assert.match(html, /class="material-management"/);
+  assert.match(css, /\.material-editors[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.material-editor--phrase[\s\S]*grid-column:\s*1\s*\/\s*-1/);
+  assert.match(css, /\.material-management[\s\S]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.doesNotMatch(css, /\.materials-layout\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+});
+
+test("material rail keeps the page quiet until hover by using an icon trigger", () => {
+  const contentScript = read("src/content/content-script.js");
+  const css = read("src/content/content.css");
+
+  assert.match(contentScript, /aria-label="打开快捷素材">▦<\/button>/);
+  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*clamp\(140px,\s*24vw,\s*260px\)/);
+  assert.match(css, /\.wgtt-material-trigger[\s\S]*width:\s*32px/);
+  assert.match(css, /\.wgtt-material-trigger[\s\S]*min-width:\s*0/);
+});
+
 test("options page uses a centered square app-window layout", () => {
   const html = read("options/options.html");
   const css = read("options/options.css");
