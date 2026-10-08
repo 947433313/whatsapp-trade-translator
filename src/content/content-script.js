@@ -356,6 +356,7 @@
   function createActionBar() {
     const bar = document.createElement("div");
     bar.id = ACTION_BAR_ID;
+    bar.className = "wgtt-material-actions";
     bar.setAttribute("aria-label", "WhatsApp 外贸翻译工具条");
     return bar;
   }
@@ -694,6 +695,7 @@
     dock.innerHTML = `
       <div class="wgtt-material-rail" title="快捷素材"></div>
       <button type="button" class="wgtt-material-trigger" title="快捷素材" aria-label="打开快捷素材"></button>
+      <div class="wgtt-material-actions-slot"></div>
       <div class="wgtt-material-panel" role="dialog" aria-label="快捷素材"></div>
     `;
     dock.addEventListener("mouseenter", () => {
@@ -804,15 +806,14 @@
       removePluginControls();
       return;
     }
-    const actionBar = getActionBar(footer);
+    const existingDock = document.getElementById(MATERIAL_DOCK_ID);
+    const dock = existingDock || createMaterialDock();
+    if (dock.parentElement !== footer) footer.appendChild(dock);
+    if (!existingDock) renderMaterialPanel();
+    const actionBar = getActionBar(dock);
     if (!document.getElementById(CANCEL_ALL_BUTTON_ID)) actionBar.appendChild(createCancelAllButton());
     if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) actionBar.appendChild(createTranslateAllButton());
     if (!document.getElementById(BUTTON_ID)) actionBar.appendChild(createButton());
-    if (!document.getElementById(MATERIAL_DOCK_ID)) {
-      const dock = createMaterialDock();
-      footer.appendChild(dock);
-      renderMaterialPanel();
-    }
     dom.upsertMessageTranslateButtons(document, translateMessageNode);
     dom.restoreCustomerTranslations(document, customerTranslationCache);
     dom.syncMessageTranslateButtonStates(document);

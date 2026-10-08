@@ -167,7 +167,7 @@ test("material rail keeps the page quiet until hover by using an icon trigger", 
   assert.doesNotMatch(contentScript, />▦</);
   assert.match(css, /\.wgtt-material-trigger::before/);
   assert.match(css, /\.wgtt-material-icon::before/);
-  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*clamp\(140px,\s*24vw,\s*260px\)/);
+  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*760px\)/);
   assert.match(css, /\.wgtt-material-trigger[\s\S]*width:\s*32px/);
   assert.match(css, /\.wgtt-material-trigger[\s\S]*min-width:\s*0/);
 });
@@ -201,14 +201,19 @@ test("material panel renders image thumbnails for image groups", () => {
   assert.match(css, /\.wgtt-material-thumb-more/);
 });
 
-test("bottom controls use a single action bar to avoid status and button overlap", () => {
+test("bottom controls live on the material rail instead of the WhatsApp composer", () => {
   const contentScript = read("src/content/content-script.js");
   const css = read("src/content/content.css");
 
   assert.match(contentScript, /ACTION_BAR_ID/);
   assert.match(contentScript, /createActionBar/);
   assert.match(contentScript, /getActionBar/);
+  assert.match(contentScript, /bar\.className = "wgtt-material-actions"/);
+  assert.match(contentScript, /const actionBar = getActionBar\(dock\)/);
+  assert.doesNotMatch(contentScript, /const actionBar = getActionBar\(footer\)/);
   assert.match(css, /#wgtt-action-bar/);
+  assert.match(css, /\.wgtt-material-actions/);
+  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*760px\)/);
   assert.match(css, /#wgtt-status[\s\S]*position:\s*static/);
   assert.match(css, /#wgtt-status:empty[\s\S]*display:\s*none/);
   assert.match(css, /#wgtt-translate-button[\s\S]*position:\s*static/);

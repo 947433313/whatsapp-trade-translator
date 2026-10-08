@@ -1,22 +1,27 @@
 #wgtt-action-bar {
-  position: fixed;
-  right: 86px;
-  bottom: 18px;
-  z-index: 2147483647;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  max-width: min(760px, calc(100vw - 148px));
+  gap: 7px;
+  max-width: min(520px, calc(100vw - 180px));
   pointer-events: none;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+.wgtt-material-actions {
+  min-width: 0;
+}
+
 #wgtt-translate-button {
   position: static;
-  min-width: 38px;
-  height: 34px;
-  border: 0;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   background: #0f766e;
   color: #ffffff;
@@ -28,9 +33,10 @@
 
 #wgtt-translate-all-button {
   position: static;
-  min-width: 58px;
-  height: 34px;
-  border: 0;
+  min-width: 54px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   background: #155e75;
   color: #ffffff;
@@ -42,9 +48,10 @@
 
 #wgtt-cancel-all-button {
   position: static;
-  min-width: 58px;
-  height: 34px;
-  border: 0;
+  min-width: 54px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   background: #4b5563;
   color: #ffffff;
@@ -75,7 +82,7 @@
 
 #wgtt-status {
   position: static;
-  max-width: min(420px, max(180px, calc(100vw - 430px)));
+  max-width: min(330px, max(160px, calc(100vw - 470px)));
   min-height: 0;
   padding: 7px 10px;
   border-radius: 8px;
@@ -104,11 +111,11 @@
 
 #wgtt-material-dock {
   position: fixed;
-  right: 150px;
+  right: 86px;
   bottom: 64px;
   z-index: 2147483646;
-  width: clamp(140px, 24vw, 260px);
-  height: 24px;
+  width: min(calc(100vw - 180px), 760px);
+  height: 36px;
   pointer-events: auto;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -116,8 +123,8 @@
 .wgtt-material-rail {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: 7px;
+  right: 210px;
+  bottom: 13px;
   height: 6px;
   border-radius: 999px;
   background: rgba(13, 148, 136, 0.34);
@@ -133,8 +140,8 @@
 
 .wgtt-material-trigger {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: 202px;
+  bottom: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -183,7 +190,7 @@
 .wgtt-material-panel {
   position: absolute;
   right: 0;
-  bottom: 34px;
+  bottom: 44px;
   display: none;
   width: min(380px, calc(100vw - 28px));
   max-height: min(430px, calc(100vh - 150px));
