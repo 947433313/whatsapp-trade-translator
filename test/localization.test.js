@@ -169,6 +169,45 @@ test("material rail keeps the page quiet until hover by using an icon trigger", 
   assert.match(css, /\.wgtt-material-trigger[\s\S]*min-width:\s*0/);
 });
 
+test("material image sending waits for WhatsApp preview before showing success", () => {
+  const contentScript = read("src/content/content-script.js");
+
+  assert.match(contentScript, /waitForWhatsAppAttachmentPreview/);
+  assert.match(contentScript, /node\.closest\(`#\$\{MATERIAL_DOCK_ID\}`\)/);
+  assert.match(contentScript, /node\.closest\(`#\$\{ACTION_BAR_ID\}`\)/);
+  assert.match(contentScript, /正在打开 WhatsApp 预览/);
+  assert.match(contentScript, /已打开 WhatsApp 预览/);
+  assert.match(contentScript, /没有打开 WhatsApp 图片预览/);
+  assert.doesNotMatch(contentScript, /已添加 \$\{fileRecords\.length\} 个素材到 WhatsApp 预览/);
+});
+
+test("material panel renders image thumbnails for image groups", () => {
+  const contentScript = read("src/content/content-script.js");
+  const css = read("src/content/content.css");
+
+  assert.match(contentScript, /createMaterialThumbnailStrip/);
+  assert.match(contentScript, /wgtt-material-thumb/);
+  assert.match(contentScript, /file\.dataUrl/);
+  assert.match(css, /\.wgtt-material-thumbs/);
+  assert.match(css, /\.wgtt-material-thumb/);
+  assert.match(css, /\.wgtt-material-thumb-more/);
+});
+
+test("bottom controls use a single action bar to avoid status and button overlap", () => {
+  const contentScript = read("src/content/content-script.js");
+  const css = read("src/content/content.css");
+
+  assert.match(contentScript, /ACTION_BAR_ID/);
+  assert.match(contentScript, /createActionBar/);
+  assert.match(contentScript, /getActionBar/);
+  assert.match(css, /#wgtt-action-bar/);
+  assert.match(css, /#wgtt-status[\s\S]*position:\s*static/);
+  assert.match(css, /#wgtt-status:empty[\s\S]*display:\s*none/);
+  assert.match(css, /#wgtt-translate-button[\s\S]*position:\s*static/);
+  assert.match(css, /#wgtt-translate-all-button[\s\S]*position:\s*static/);
+  assert.match(css, /#wgtt-cancel-all-button[\s\S]*position:\s*static/);
+});
+
 test("options page uses a centered square app-window layout", () => {
   const html = read("options/options.html");
   const css = read("options/options.css");

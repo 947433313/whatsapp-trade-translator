@@ -10,6 +10,7 @@
   const TRANSLATE_ALL_BUTTON_ID = "wgtt-translate-all-button";
   const CANCEL_ALL_BUTTON_ID = "wgtt-cancel-all-button";
   const SELECTION_BUTTON_ID = "wgtt-selection-translate-button";
+  const ACTION_BAR_ID = "wgtt-action-bar";
   const MATERIAL_DOCK_ID = "wgtt-material-dock";
   const MATERIAL_STORAGE_KEY = "materialLibrary";
   const STATUS_ID = "wgtt-status";
@@ -55,8 +56,10 @@
       status = document.createElement("div");
       status.id = STATUS_ID;
       status.setAttribute("aria-live", "polite");
-      document.documentElement.appendChild(status);
     }
+    const actionBar = document.getElementById(ACTION_BAR_ID);
+    const parent = actionBar || document.documentElement;
+    if (status.parentElement !== parent) parent.insertBefore(status, parent.firstChild);
     return status;
   }
 
@@ -350,6 +353,21 @@
     return button;
   }
 
+  function createActionBar() {
+    const bar = document.createElement("div");
+    bar.id = ACTION_BAR_ID;
+    bar.setAttribute("aria-label", "WhatsApp 外贸翻译工具条");
+    return bar;
+  }
+
+  function getActionBar(parent) {
+    let bar = document.getElementById(ACTION_BAR_ID);
+    if (!bar) bar = createActionBar();
+    if (bar.parentElement !== parent) parent.appendChild(bar);
+    getStatusNode();
+    return bar;
+  }
+
   function createIcon(name) {
     const span = document.createElement("span");
     span.className = "wgtt-material-icon";
@@ -451,7 +469,59 @@
     return kind === "image" ? (imageInput || inputs[inputs.length - 1]) : (documentInput || inputs[inputs.length - 1]);
   }
 
-  function attachFilesToWhatsApp(fileRecords, kind) {
+  function findWhatsAppAttachmentPreview(kind) {
+    const isPluginNode = (node) => {
+      return Boolean(node && (
+        node.closest(`#${MATERIAL_DOCK_ID}`) ||
+        node.closest(`#${ACTION_BAR_ID}`) ||
+        node.id === MATERIAL_DOCK_ID ||
+        node.id === ACTION_BAR_ID
+      ));
+    };
+    const isVisibleNode = (node) => {
+      if (!node || isPluginNode(node)) return false;
+      if (node.closest("footer")) return false;
+      const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
+      return !rect || rect.width > 0 || rect.height > 0;
+    };
+    const mediaSelector = kind === "image"
+      ? "img[src^=\"blob:\"], video[src^=\"blob:\"]"
+      : "[role=\"dialog\"], [data-testid*=\"media\"], [data-testid*=\"document\"]";
+    const media = Array.from(document.querySelectorAll(mediaSelector)).find(isVisibleNode);
+    if (media) return media;
+
+    const previewSelectors = [
+      "[data-testid*=\"media-editor\"]",
+      "[data-testid*=\"preview\"]",
+      "[aria-label*=\"Add a caption\"]",
+      "[aria-label*=\"添加说明\"]",
+      "[aria-label*=\"添加标题\"]",
+      "[role=\"dialog\"]"
+    ];
+    return previewSelectors
+      .flatMap((selector) => Array.from(document.querySelectorAll(selector)))
+      .find(isVisibleNode) || null;
+  }
+
+  function waitForWhatsAppAttachmentPreview(kind, timeoutMs = 1800) {
+    const startedAt = Date.now();
+    return new Promise((resolve) => {
+      const check = () => {
+        if (findWhatsAppAttachmentPreview(kind)) {
+          resolve(true);
+          return;
+        }
+        if (Date.now() - startedAt >= timeoutMs) {
+          resolve(false);
+          return;
+        }
+        window.setTimeout(check, 120);
+      };
+      check();
+    });
+  }
+
+  async function attachFilesToWhatsApp(fileRecords, kind) {
     if (!fileRecords.length) {
       setStatus("这个素材组还没有添加文件，请先到设置页维护。", true);
       return false;
@@ -461,14 +531,55 @@
       setStatus("没有找到 WhatsApp 附件入口。请先点一下 WhatsApp 的 + 号，再重试。", true);
       return false;
     }
-    const transfer = new DataTransfer();
-    fileRecords.map(dataUrlToFile).forEach((file) => transfer.items.add(file));
-    Object.defineProperty(input, "files", { value: transfer.files, configurable: true });
-    input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
-    setStatus(`已添加 ${fileRecords.length} 个素材到 WhatsApp 预览，发送前请确认。`, false);
+    try {
+      const transfer = new DataTransfer();
+      fileRecords.map(dataUrlToFile).forEach((file) => transfer.items.add(file));
+      Object.defineProperty(input, "files", { value: transfer.files, configurable: true });
+      input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    } catch (error) {
+      setStatus(describeCaughtError(error, "素材文件读取失败。"), true);
+      return false;
+    }
+
     const dock = document.getElementById(MATERIAL_DOCK_ID);
     if (dock) dock.dataset.open = "false";
+    setStatus("正在打开 WhatsApp 预览...", false);
+    const previewOpened = await waitForWhatsAppAttachmentPreview(kind);
+    if (!previewOpened) {
+      setStatus(
+        kind === "image"
+          ? "没有打开 WhatsApp 图片预览。请先点 WhatsApp 的 + 号选择照片和视频，再点素材重试。"
+          : "没有打开 WhatsApp 文件预览。请先点 WhatsApp 的 + 号选择文档，再点素材重试。",
+        true
+      );
+      return false;
+    }
+    setStatus(`已打开 WhatsApp 预览：${fileRecords.length} 个素材，发送前请确认。`, false);
     return true;
+  }
+
+  function createMaterialThumbnailStrip(item, activeTab) {
+    if (activeTab !== "images") return null;
+    const imageFiles = (item.files || []).filter((file) => /^image\//i.test(file.mimeType || "") && file.dataUrl);
+    if (!imageFiles.length) return null;
+
+    const strip = document.createElement("span");
+    strip.className = "wgtt-material-thumbs";
+    imageFiles.slice(0, 3).forEach((file) => {
+      const img = document.createElement("img");
+      img.className = "wgtt-material-thumb";
+      img.src = file.dataUrl;
+      img.alt = file.name || "图片素材";
+      strip.appendChild(img);
+    });
+    if (imageFiles.length > 3) {
+      const more = document.createElement("span");
+      more.className = "wgtt-material-thumb-more";
+      more.textContent = `+${imageFiles.length - 3}`;
+      strip.appendChild(more);
+    }
+    return strip;
   }
 
   function createMaterialItem(item, activeTab) {
@@ -484,14 +595,16 @@
     `;
     button.querySelector(".wgtt-material-item-title").textContent = item.title;
     button.querySelector(".wgtt-material-item-meta").textContent = meta;
+    const thumbs = createMaterialThumbnailStrip(item, activeTab);
+    if (thumbs) button.insertBefore(thumbs, button.querySelector(".wgtt-material-item-title"));
     button.addEventListener("click", async () => {
       if (activeTab === "phrases") {
         appendTextToEditor(item.body);
         await rememberMaterialUse("phrase", item.id);
       } else if (activeTab === "images") {
-        if (attachFilesToWhatsApp(item.files, "image")) await rememberMaterialUse("imageGroup", item.id);
+        if (await attachFilesToWhatsApp(item.files, "image")) await rememberMaterialUse("imageGroup", item.id);
       } else if (activeTab === "files") {
-        if (attachFilesToWhatsApp(item.files, "file")) await rememberMaterialUse("fileGroup", item.id);
+        if (await attachFilesToWhatsApp(item.files, "file")) await rememberMaterialUse("fileGroup", item.id);
       }
     });
     return button;
@@ -608,7 +721,7 @@
   }
 
   function removePluginControls() {
-    [BUTTON_ID, TRANSLATE_ALL_BUTTON_ID, CANCEL_ALL_BUTTON_ID, SELECTION_BUTTON_ID, MATERIAL_DOCK_ID].forEach((id) => {
+    [ACTION_BAR_ID, BUTTON_ID, TRANSLATE_ALL_BUTTON_ID, CANCEL_ALL_BUTTON_ID, SELECTION_BUTTON_ID, MATERIAL_DOCK_ID, STATUS_ID].forEach((id) => {
       const node = document.getElementById(id);
       if (node && typeof node.remove === "function") node.remove();
     });
@@ -672,9 +785,10 @@
       removePluginControls();
       return;
     }
-    if (!document.getElementById(BUTTON_ID)) footer.appendChild(createButton());
-    if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) footer.appendChild(createTranslateAllButton());
-    if (!document.getElementById(CANCEL_ALL_BUTTON_ID)) footer.appendChild(createCancelAllButton());
+    const actionBar = getActionBar(footer);
+    if (!document.getElementById(CANCEL_ALL_BUTTON_ID)) actionBar.appendChild(createCancelAllButton());
+    if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) actionBar.appendChild(createTranslateAllButton());
+    if (!document.getElementById(BUTTON_ID)) actionBar.appendChild(createButton());
     if (!document.getElementById(MATERIAL_DOCK_ID)) {
       const dock = createMaterialDock();
       footer.appendChild(dock);

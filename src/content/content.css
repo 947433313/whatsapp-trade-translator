@@ -1,8 +1,19 @@
-#wgtt-translate-button {
+#wgtt-action-bar {
   position: fixed;
   right: 86px;
   bottom: 18px;
   z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: min(760px, calc(100vw - 148px));
+  pointer-events: none;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#wgtt-translate-button {
+  position: static;
   min-width: 38px;
   height: 34px;
   border: 0;
@@ -12,13 +23,11 @@
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
   cursor: pointer;
+  pointer-events: auto;
 }
 
 #wgtt-translate-all-button {
-  position: fixed;
-  right: 132px;
-  bottom: 18px;
-  z-index: 2147483647;
+  position: static;
   min-width: 58px;
   height: 34px;
   border: 0;
@@ -28,13 +37,11 @@
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
   cursor: pointer;
+  pointer-events: auto;
 }
 
 #wgtt-cancel-all-button {
-  position: fixed;
-  right: 198px;
-  bottom: 18px;
-  z-index: 2147483647;
+  position: static;
   min-width: 58px;
   height: 34px;
   border: 0;
@@ -44,6 +51,7 @@
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
   cursor: pointer;
+  pointer-events: auto;
 }
 
 #wgtt-translate-button:hover {
@@ -66,11 +74,8 @@
 }
 
 #wgtt-status {
-  position: fixed;
-  right: 268px;
-  bottom: 20px;
-  z-index: 2147483647;
-  max-width: min(360px, calc(100vw - 180px));
+  position: static;
+  max-width: min(420px, max(180px, calc(100vw - 430px)));
   min-height: 0;
   padding: 7px 10px;
   border-radius: 8px;
@@ -84,8 +89,13 @@
 }
 
 #wgtt-status:not(:empty) {
+  display: block;
   opacity: 1;
   transform: translateY(0);
+}
+
+#wgtt-status:empty {
+  display: none;
 }
 
 #wgtt-status[data-error="true"] {
@@ -279,6 +289,34 @@
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.wgtt-material-thumbs {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+
+.wgtt-material-thumb,
+.wgtt-material-thumb-more {
+  width: 44px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(168, 210, 202, 0.28);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.wgtt-material-thumb {
+  object-fit: cover;
+}
+
+.wgtt-material-thumb-more {
+  display: grid;
+  place-items: center;
+  color: rgba(231, 255, 251, 0.88);
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .wgtt-material-item-meta {
