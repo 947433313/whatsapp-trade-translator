@@ -1,6 +1,7 @@
 importScripts(
   "/src/shared/prompt.js",
-  "/src/shared/response-parser.js"
+  "/src/shared/response-parser.js",
+  "/src/background/attachment-bridge.js"
 );
 
 const STORAGE_KEYS = [
@@ -203,6 +204,22 @@ async function testApiConnection({ settings, apiKey }) {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || !message.type) return false;
+
+  if (message.type === "ATTACH_MATERIAL_FILES") {
+    if (!sender.tab?.id || sender.frameId !== 0 ||
+        !sender.url?.startsWith("https://web.whatsapp.com/")) {
+      sendResponse({ ok: false, error: "只能从 WhatsApp 聊天页面添加素材。" });
+      return false;
+    }
+    chrome.scripting.executeScript({
+      target: { tabId: sender.tab.id, frameIds: [0] },
+      world: "MAIN",
+      func: transferWhatsAppAttachment,
+      args: [message.files, message.kind, message.editorLabel]
+    }).then((results) => sendResponse(results[0]?.result || { ok: false, error: "附件入口未响应。" }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
 
   if (message.type === "GET_SETTINGS") {
     getStoredSettings()

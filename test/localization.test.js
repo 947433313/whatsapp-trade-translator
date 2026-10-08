@@ -176,7 +176,7 @@ test("material image sending waits for WhatsApp preview before showing success",
   const contentScript = read("src/content/content-script.js");
 
   assert.match(contentScript, /openWhatsAppAttachmentMenu/);
-  assert.match(contentScript, /waitForWhatsAppFileInput/);
+  assert.match(contentScript, /ATTACH_MATERIAL_FILES/);
   assert.match(contentScript, /snapshotWhatsAppAttachmentPreview/);
   assert.match(contentScript, /waitForWhatsAppAttachmentPreview/);
   assert.match(contentScript, /baselinePreview/);
@@ -185,7 +185,7 @@ test("material image sending waits for WhatsApp preview before showing success",
   assert.match(contentScript, /node\.closest\(`#\$\{ACTION_BAR_ID\}`\)/);
   assert.match(contentScript, /正在打开 WhatsApp 预览/);
   assert.match(contentScript, /已打开 WhatsApp 预览/);
-  assert.match(contentScript, /没有打开新的 WhatsApp 图片预览/);
+  assert.match(contentScript, /尚未确认附件预览/);
   assert.doesNotMatch(contentScript, /已添加 \$\{fileRecords\.length\} 个素材到 WhatsApp 预览/);
 });
 

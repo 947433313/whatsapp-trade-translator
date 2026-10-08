@@ -54,6 +54,7 @@ test("background imports shared scripts with extension-root paths", () => {
   const worker = read("src/background/service-worker.js");
 
   assert.match(worker, /importScripts\(\s*"\/src\/shared\/prompt\.js"/);
-  assert.match(worker, /"\/src\/shared\/response-parser\.js"\s*\)/);
+  assert.match(worker, /"\/src\/shared\/response-parser\.js"/);
+  assert.match(worker, /"\/src\/background\/attachment-bridge\.js"\s*\)/);
   assert.doesNotMatch(worker, /\.\.\/shared\//);
 });

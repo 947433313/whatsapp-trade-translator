@@ -450,35 +450,6 @@
     });
   }
 
-  function dataUrlToFile(fileRecord) {
-    const [header, payload] = String(fileRecord.dataUrl || "").split(",");
-    if (!header || !payload) throw new Error(`文件 ${fileRecord.name} 数据不完整。`);
-    const mimeType = fileRecord.mimeType || /data:([^;]+)/.exec(header)?.[1] || "application/octet-stream";
-    const binary = atob(payload);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    return new File([bytes], fileRecord.name, { type: mimeType });
-  }
-
-  function chooseFileInput(kind) {
-    const inputs = Array.from(document.querySelectorAll("input[type=\"file\"]")).filter((input) => {
-      return !input.disabled && !input.closest(`#${MATERIAL_DOCK_ID}`) && !input.closest(`#${ACTION_BAR_ID}`);
-    });
-    const candidates = inputs.filter((input) => {
-      const label = ["aria-label", "title", "data-testid"].map((name) => input.getAttribute(name) || "").join(" ");
-      if (/sticker|avatar|profile|贴图|貼圖|贴纸|貼紙|表情|头像|頭像/i.test(label)) return false;
-      const accept = (input.getAttribute("accept") || "").toLowerCase().split(",").map((value) => value.trim());
-      // Sticker inputs also accept images. Require the combined photo/video
-      // picker and never fall back to an unrelated upload handler.
-      if (kind === "image") {
-        return input.multiple && accept.some((value) => value.startsWith("image/")) &&
-          accept.some((value) => value.startsWith("video/"));
-      }
-      return input.multiple && accept.some((value) => value === "*" || value === "*/*");
-    });
-    return candidates.length === 1 ? candidates[0] : null;
-  }
-
   function findAttachmentMenuButton() {
     const editor = getEditor();
     const footer = editor?.closest("footer");
@@ -504,25 +475,6 @@
     button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window }));
     button.click();
     return true;
-  }
-
-  function waitForWhatsAppFileInput(kind, timeoutMs = 1200) {
-    const startedAt = Date.now();
-    return new Promise((resolve) => {
-      const check = () => {
-        const input = chooseFileInput(kind);
-        if (input) {
-          resolve(input);
-          return;
-        }
-        if (Date.now() - startedAt >= timeoutMs) {
-          resolve(null);
-          return;
-        }
-        window.setTimeout(check, 80);
-      };
-      check();
-    });
   }
 
   function getWhatsAppAttachmentPreviewCandidates(kind) {
@@ -583,47 +535,47 @@
     });
   }
 
+  let attachmentBusy = false;
+
   async function attachFilesToWhatsApp(fileRecords, kind) {
+    if (attachmentBusy) return false;
     if (!fileRecords.length) {
       setStatus("这个素材组还没有添加文件，请先到设置页维护。", true);
       return false;
     }
-    const baselinePreview = snapshotWhatsAppAttachmentPreview(kind);
-    openWhatsAppAttachmentMenu();
-    const input = await waitForWhatsAppFileInput(kind);
-    if (!input || typeof DataTransfer === "undefined") {
-      setStatus("无法明确识别 WhatsApp 照片或文件入口，已停止上传以避免误发为贴图。请使用 WhatsApp 的 + 号手动选择素材。", true);
-      return false;
-    }
+    attachmentBusy = true;
     try {
-      const transfer = new DataTransfer();
-      fileRecords.map(dataUrlToFile).forEach((file) => transfer.items.add(file));
-      // Update the DOM's native FileList so the page world can read it too.
-      const setFiles = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "files")?.set;
-      if (!setFiles) throw new Error("当前浏览器不支持素材文件传入，请使用 WhatsApp 附件按钮选择文件。");
-      setFiles.call(input, transfer.files);
-      input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+      const editor = getEditor();
+      if (!editor || !editor.closest("footer")) throw new Error("请先关闭已有预览，打开目标聊天后再添加素材。");
+      const editorLabel = editor.getAttribute("aria-label");
+      const baselinePreview = snapshotWhatsAppAttachmentPreview(kind);
+      const labels = ["相片和影片", "照片和视频", "照片和影片", "Photos & videos", "Photos and videos", "文件", "文档", "Document", "Documents"];
+      const menuSelector = labels.map((label) => `[role="menuitem"][aria-label="${label}"]`).join(",");
+      if (!document.querySelector(menuSelector)) openWhatsAppAttachmentMenu();
+      for (let attempt = 0; attempt < 20 && !document.querySelector(menuSelector); attempt++) {
+        await new Promise((resolve) => window.setTimeout(resolve, 100));
+      }
+      if (getEditor() !== editor || editor.getAttribute("aria-label") !== editorLabel) {
+        throw new Error("聊天窗口已变化，已取消本次上传。");
+      }
+      const response = await chrome.runtime.sendMessage({ type: "ATTACH_MATERIAL_FILES", files: fileRecords, kind, editorLabel });
+      if (!response?.ok) throw new Error(response?.error || "附件入口未响应。");
+      const dock = document.getElementById(MATERIAL_DOCK_ID);
+      if (dock) dock.dataset.open = "false";
+      setStatus("正在打开 WhatsApp 预览...", false);
+      const previewOpened = await waitForWhatsAppAttachmentPreview(kind, baselinePreview, 8000);
+      if (!previewOpened) {
+        setStatus("尚未确认附件预览，请检查 WhatsApp 页面；不要连续重复添加。", true);
+        return false;
+      }
+      setStatus(`已打开 WhatsApp 预览：${fileRecords.length} 个素材，请点 WhatsApp 发送按钮确认。`, false);
+      return true;
     } catch (error) {
       setStatus(describeCaughtError(error, "素材文件读取失败。"), true);
       return false;
+    } finally {
+      attachmentBusy = false;
     }
-
-    const dock = document.getElementById(MATERIAL_DOCK_ID);
-    if (dock) dock.dataset.open = "false";
-    setStatus("正在打开 WhatsApp 预览...", false);
-    const previewOpened = await waitForWhatsAppAttachmentPreview(kind, baselinePreview);
-    if (!previewOpened) {
-      setStatus(
-        kind === "image"
-          ? "没有打开新的 WhatsApp 图片预览。请先点 WhatsApp 的 + 号选择照片和视频，再点素材重试。"
-          : "没有打开新的 WhatsApp 文件预览。请先点 WhatsApp 的 + 号选择文档，再点素材重试。",
-        true
-      );
-      return false;
-    }
-    setStatus(`已打开 WhatsApp 预览：${fileRecords.length} 个素材，请点 WhatsApp 发送按钮确认。`, false);
-    return true;
   }
 
   function createMaterialThumbnailStrip(item, activeTab) {
