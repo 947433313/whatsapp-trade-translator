@@ -11,6 +11,7 @@
   },
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "activeTab",
     "scripting"
   ],
@@ -28,6 +29,7 @@
       ],
       "js": [
         "src/shared/prompt.js",
+        "src/shared/materials.js",
         "src/shared/runtime-error.js",
         "src/content/dom.js",
         "src/content/dom-scheduler.js",

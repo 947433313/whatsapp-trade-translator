@@ -74,7 +74,12 @@ test("options page is localized to Chinese", () => {
   assert.match(html, /测试 API/);
   assert.match(html, /检查 API Key、Base URL、模型名和响应速度/);
   assert.match(html, /隐私说明/);
+  assert.match(html, /快捷素材/);
+  assert.match(html, /常用话术/);
+  assert.match(html, /图片组合/);
+  assert.match(html, /文件组合/);
   assert.match(script, /设置已保存/);
+  assert.match(script, /materialLibrary/);
   assert.match(script, /TEST_API/);
 });
 
@@ -90,21 +95,46 @@ test("options page groups settings into a professional sidebar layout", () => {
   assert.match(html, /data-section-target="draft"/);
   assert.match(html, /data-section-target="messages"/);
   assert.match(html, /data-section-target="prompts"/);
+  assert.match(html, /data-section-target="materials"/);
   assert.match(html, /data-section-target="advanced"/);
   assert.match(html, /id="quick-start"/);
   assert.match(html, /id="api"/);
   assert.match(html, /id="draft"/);
   assert.match(html, /id="messages"/);
   assert.match(html, /id="prompts"/);
+  assert.match(html, /id="materials"/);
   assert.match(html, /id="advanced"/);
   assert.match(html, /API 状态/);
   assert.match(html, /输入翻译/);
   assert.match(html, /消息翻译/);
+  assert.match(html, /快捷素材/);
   assert.match(html, /高级维护/);
   assert.match(css, /\.settings-shell/);
   assert.match(css, /\.settings-sidebar/);
   assert.match(css, /\.settings-panel/);
   assert.match(script, /data-section-target/);
+});
+
+test("content script exposes a hover material rail and compact popup styles", () => {
+  const manifest = JSON.parse(read("manifest.json"));
+  const scripts = manifest.content_scripts[0].js;
+  const contentScript = read("src/content/content-script.js");
+  const css = read("src/content/content.css");
+
+  assert.ok(
+    scripts.indexOf("src/shared/materials.js") > scripts.indexOf("src/shared/prompt.js"),
+    "materials helper should load after prompt helpers"
+  );
+  assert.ok(
+    scripts.indexOf("src/shared/materials.js") < scripts.indexOf("src/content/content-script.js"),
+    "materials helper should load before content-script"
+  );
+  assert.match(contentScript, /MATERIAL_DOCK_ID/);
+  assert.match(contentScript, /materialLibrary/);
+  assert.match(contentScript, /registerMaterialUse/);
+  assert.match(css, /#wgtt-material-dock/);
+  assert.match(css, /\.wgtt-material-panel/);
+  assert.match(css, /\.wgtt-material-rail/);
 });
 
 test("options page uses a centered square app-window layout", () => {

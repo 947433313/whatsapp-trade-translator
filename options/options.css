@@ -395,7 +395,8 @@ button:disabled {
 .behavior-card,
 .help-card,
 .shortcut-card,
-.provider-card {
+.provider-card,
+.material-editor {
   border: 1px solid #dce5e2;
   border-radius: 8px;
   padding: 16px;
@@ -425,9 +426,74 @@ button:disabled {
 
 .help-card,
 .shortcut-card,
-.provider-card {
+.provider-card,
+.material-editor {
   display: grid;
   gap: 10px;
+}
+
+.material-editor h4 {
+  margin: 0;
+}
+
+.materials-layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mini-form {
+  display: grid;
+  gap: 8px;
+}
+
+.mini-form textarea {
+  min-height: 82px;
+}
+
+.material-list {
+  display: grid;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.material-row {
+  display: grid;
+  gap: 6px;
+  border: 1px solid #dce5e2;
+  border-radius: 8px;
+  padding: 10px;
+  background: #ffffff;
+}
+
+.material-row strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.material-row small {
+  color: #5c6966;
+  line-height: 1.45;
+}
+
+.material-row-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.danger-button {
+  border: 1px solid #fecaca;
+  background: #fff5f5;
+  color: #991b1b;
+}
+
+.danger-button:hover {
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 .shortcut-card code,
@@ -530,7 +596,8 @@ button:disabled {
   .field-row,
   .switch-row,
   .status-grid,
-  .behavior-grid {
+  .behavior-grid,
+  .materials-layout {
     grid-template-columns: 1fr;
   }
 }

@@ -5,6 +5,7 @@ const root = path.resolve(__dirname, "..");
 const requiredFiles = [
   "manifest.json",
   "src/shared/prompt.js",
+  "src/shared/materials.js",
   "src/shared/response-parser.js",
   "src/background/service-worker.js",
   "src/content/dom.js",

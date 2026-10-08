@@ -4,11 +4,14 @@
   const promptTools = globalThis.WhatsAppTranslatorPrompt;
   const runtimeErrorTools = globalThis.WhatsAppTranslatorRuntimeError;
   const spaceTrigger = globalThis.WhatsAppTranslatorSpaceTrigger;
+  const materialTools = globalThis.WhatsAppTranslatorMaterials;
 
   const BUTTON_ID = "wgtt-translate-button";
   const TRANSLATE_ALL_BUTTON_ID = "wgtt-translate-all-button";
   const CANCEL_ALL_BUTTON_ID = "wgtt-cancel-all-button";
   const SELECTION_BUTTON_ID = "wgtt-selection-translate-button";
+  const MATERIAL_DOCK_ID = "wgtt-material-dock";
+  const MATERIAL_STORAGE_KEY = "materialLibrary";
   const STATUS_ID = "wgtt-status";
   const tripleSpaceTracker = spaceTrigger.createTripleSpaceTracker({ windowMs: 1200 });
   let isTranslating = false;
@@ -16,6 +19,8 @@
   let selectedCustomerText = "";
   let selectedMessageNode = null;
   let cachedSettings = promptTools.normalizeSettings({});
+  let materialLibrary = materialTools.normalizeMaterialLibrary({});
+  let materialCloseTimer = 0;
   const customerTranslationCache = new Map();
   const translatingMessageNodes = new WeakSet();
 
@@ -97,6 +102,29 @@
   async function refreshSettings() {
     cachedSettings = await getSettings();
     return cachedSettings;
+  }
+
+  async function loadMaterialLibrary() {
+    const data = await chrome.storage.local.get([MATERIAL_STORAGE_KEY]);
+    materialLibrary = materialTools.normalizeMaterialLibrary(data[MATERIAL_STORAGE_KEY]);
+    return materialLibrary;
+  }
+
+  async function saveMaterialLibrary(library) {
+    materialLibrary = materialTools.normalizeMaterialLibrary(library);
+    await chrome.storage.local.set({ [MATERIAL_STORAGE_KEY]: materialLibrary });
+    return materialLibrary;
+  }
+
+  function setMaterialPanelTab(tab) {
+    materialLibrary = materialTools.normalizeMaterialLibrary({ ...materialLibrary, lastTab: tab });
+    chrome.storage.local.set({ [MATERIAL_STORAGE_KEY]: materialLibrary });
+    renderMaterialPanel();
+  }
+
+  async function rememberMaterialUse(type, id) {
+    await saveMaterialLibrary(materialTools.registerMaterialUse(materialLibrary, type, id));
+    renderMaterialPanel();
   }
 
   async function translateDraft() {
@@ -322,6 +350,240 @@
     return button;
   }
 
+  function createIcon(name) {
+    const span = document.createElement("span");
+    span.className = "wgtt-material-icon";
+    span.textContent = name;
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  }
+
+  function clearMaterialCloseTimer() {
+    if (!materialCloseTimer) return;
+    window.clearTimeout(materialCloseTimer);
+    materialCloseTimer = 0;
+  }
+
+  function scheduleMaterialPanelClose() {
+    clearMaterialCloseTimer();
+    materialCloseTimer = window.setTimeout(() => {
+      const dock = document.getElementById(MATERIAL_DOCK_ID);
+      if (dock) dock.dataset.open = "false";
+    }, 700);
+  }
+
+  function openMaterialPanel() {
+    const dock = getMaterialDock();
+    clearMaterialCloseTimer();
+    dock.dataset.open = "true";
+    renderMaterialPanel();
+  }
+
+  function getMaterialCollections() {
+    return {
+      phrases: materialTools.sortMaterialItems(materialLibrary.phrases),
+      images: materialTools.sortMaterialItems(materialLibrary.imageGroups),
+      files: materialTools.sortMaterialItems(materialLibrary.fileGroups)
+    };
+  }
+
+  function createMaterialTabs(activeTab) {
+    const tabs = document.createElement("div");
+    tabs.className = "wgtt-material-tabs";
+    [
+      ["phrases", "话术"],
+      ["images", "图片"],
+      ["files", "文件"]
+    ].forEach(([tab, label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "wgtt-material-tab";
+      button.dataset.active = activeTab === tab ? "true" : "false";
+      button.textContent = label;
+      button.addEventListener("click", () => setMaterialPanelTab(tab));
+      tabs.appendChild(button);
+    });
+    return tabs;
+  }
+
+  function filterItems(items, keyword) {
+    if (!keyword) return items;
+    const normalized = keyword.toLowerCase();
+    return items.filter((item) => {
+      return [item.title, item.category, item.note, item.body]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(normalized));
+    });
+  }
+
+  function appendTextToEditor(text) {
+    const editor = getEditor();
+    if (!editor) {
+      setStatus("没有找到 WhatsApp 输入框。", true);
+      return;
+    }
+    const current = dom.readEditorText(editor);
+    const next = current ? `${current}\n${text}` : text;
+    dom.replaceEditorText(editor, next).then((replaced) => {
+      setStatus(replaced ? "已插入常用话术，发送前请确认。" : "话术插入失败。", !replaced);
+      if (replaced) {
+        const dock = document.getElementById(MATERIAL_DOCK_ID);
+        if (dock) dock.dataset.open = "false";
+      }
+    });
+  }
+
+  function dataUrlToFile(fileRecord) {
+    const [header, payload] = String(fileRecord.dataUrl || "").split(",");
+    if (!header || !payload) throw new Error(`文件 ${fileRecord.name} 数据不完整。`);
+    const mimeType = fileRecord.mimeType || /data:([^;]+)/.exec(header)?.[1] || "application/octet-stream";
+    const binary = atob(payload);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new File([bytes], fileRecord.name, { type: mimeType });
+  }
+
+  function chooseFileInput(kind) {
+    const inputs = Array.from(document.querySelectorAll("input[type=\"file\"]"));
+    if (!inputs.length) return null;
+    const imageInput = inputs.find((input) => /image|video/i.test(input.getAttribute("accept") || ""));
+    const documentInput = inputs.find((input) => !/image|video/i.test(input.getAttribute("accept") || ""));
+    return kind === "image" ? (imageInput || inputs[inputs.length - 1]) : (documentInput || inputs[inputs.length - 1]);
+  }
+
+  function attachFilesToWhatsApp(fileRecords, kind) {
+    if (!fileRecords.length) {
+      setStatus("这个素材组还没有添加文件，请先到设置页维护。", true);
+      return false;
+    }
+    const input = chooseFileInput(kind);
+    if (!input || typeof DataTransfer === "undefined") {
+      setStatus("没有找到 WhatsApp 附件入口。请先点一下 WhatsApp 的 + 号，再重试。", true);
+      return false;
+    }
+    const transfer = new DataTransfer();
+    fileRecords.map(dataUrlToFile).forEach((file) => transfer.items.add(file));
+    Object.defineProperty(input, "files", { value: transfer.files, configurable: true });
+    input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    setStatus(`已添加 ${fileRecords.length} 个素材到 WhatsApp 预览，发送前请确认。`, false);
+    const dock = document.getElementById(MATERIAL_DOCK_ID);
+    if (dock) dock.dataset.open = "false";
+    return true;
+  }
+
+  function createMaterialItem(item, activeTab) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "wgtt-material-item";
+    const meta = activeTab === "phrases"
+      ? item.body
+      : `${item.files.length} 个文件${item.note ? ` · ${item.note}` : ""}`;
+    button.innerHTML = `
+      <span class="wgtt-material-item-title"></span>
+      <span class="wgtt-material-item-meta"></span>
+    `;
+    button.querySelector(".wgtt-material-item-title").textContent = item.title;
+    button.querySelector(".wgtt-material-item-meta").textContent = meta;
+    button.addEventListener("click", async () => {
+      if (activeTab === "phrases") {
+        appendTextToEditor(item.body);
+        await rememberMaterialUse("phrase", item.id);
+      } else if (activeTab === "images") {
+        if (attachFilesToWhatsApp(item.files, "image")) await rememberMaterialUse("imageGroup", item.id);
+      } else if (activeTab === "files") {
+        if (attachFilesToWhatsApp(item.files, "file")) await rememberMaterialUse("fileGroup", item.id);
+      }
+    });
+    return button;
+  }
+
+  function renderMaterialPanel() {
+    const panel = document.querySelector(`#${MATERIAL_DOCK_ID} .wgtt-material-panel`);
+    if (!panel) return;
+    const activeTab = materialLibrary.lastTab || "phrases";
+    const collections = getMaterialCollections();
+    const items = collections[activeTab] || [];
+
+    panel.innerHTML = "";
+    const header = document.createElement("div");
+    header.className = "wgtt-material-header";
+    header.appendChild(createIcon("▦"));
+    const title = document.createElement("strong");
+    title.textContent = "快捷素材";
+    header.appendChild(title);
+    panel.appendChild(header);
+    panel.appendChild(createMaterialTabs(activeTab));
+
+    const search = document.createElement("input");
+    search.className = "wgtt-material-search";
+    search.type = "search";
+    search.placeholder = "搜索素材";
+    panel.appendChild(search);
+
+    const list = document.createElement("div");
+    list.className = "wgtt-material-list";
+    panel.appendChild(list);
+
+    const renderList = () => {
+      list.innerHTML = "";
+      const filtered = filterItems(items, search.value).slice(0, 12);
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "wgtt-material-empty";
+        empty.textContent = "没有可用素材，请到扩展设置页添加。";
+        list.appendChild(empty);
+        return;
+      }
+
+      const common = filtered.filter((item) => item.useCount > 0).slice(0, 4);
+      if (common.length) {
+        const label = document.createElement("div");
+        label.className = "wgtt-material-list-label";
+        label.textContent = "常用选择";
+        list.appendChild(label);
+        common.forEach((item) => list.appendChild(createMaterialItem(item, activeTab)));
+      }
+
+      const label = document.createElement("div");
+      label.className = "wgtt-material-list-label";
+      label.textContent = common.length ? "全部素材" : "可用素材";
+      list.appendChild(label);
+      filtered.forEach((item) => list.appendChild(createMaterialItem(item, activeTab)));
+    };
+
+    search.addEventListener("input", renderList);
+    renderList();
+  }
+
+  function createMaterialDock() {
+    const dock = document.createElement("div");
+    dock.id = MATERIAL_DOCK_ID;
+    dock.dataset.open = "false";
+    dock.innerHTML = `
+      <div class="wgtt-material-rail" title="快捷素材"></div>
+      <button type="button" class="wgtt-material-trigger" aria-label="打开快捷素材">素材</button>
+      <div class="wgtt-material-panel" role="dialog" aria-label="快捷素材"></div>
+    `;
+    dock.addEventListener("mouseenter", () => {
+      clearMaterialCloseTimer();
+      dock.dataset.hover = "true";
+    });
+    dock.addEventListener("mouseleave", () => {
+      dock.dataset.hover = "false";
+      scheduleMaterialPanelClose();
+    });
+    dock.querySelector(".wgtt-material-trigger").addEventListener("click", () => {
+      const nextOpen = dock.dataset.open !== "true";
+      dock.dataset.open = nextOpen ? "true" : "false";
+      if (nextOpen) renderMaterialPanel();
+    });
+    return dock;
+  }
+
+  function getMaterialDock() {
+    return document.getElementById(MATERIAL_DOCK_ID) || createMaterialDock();
+  }
+
   function createSelectionButton() {
     const button = document.createElement("button");
     button.id = SELECTION_BUTTON_ID;
@@ -346,7 +608,7 @@
   }
 
   function removePluginControls() {
-    [BUTTON_ID, TRANSLATE_ALL_BUTTON_ID, CANCEL_ALL_BUTTON_ID, SELECTION_BUTTON_ID].forEach((id) => {
+    [BUTTON_ID, TRANSLATE_ALL_BUTTON_ID, CANCEL_ALL_BUTTON_ID, SELECTION_BUTTON_ID, MATERIAL_DOCK_ID].forEach((id) => {
       const node = document.getElementById(id);
       if (node && typeof node.remove === "function") node.remove();
     });
@@ -413,6 +675,11 @@
     if (!document.getElementById(BUTTON_ID)) footer.appendChild(createButton());
     if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) footer.appendChild(createTranslateAllButton());
     if (!document.getElementById(CANCEL_ALL_BUTTON_ID)) footer.appendChild(createCancelAllButton());
+    if (!document.getElementById(MATERIAL_DOCK_ID)) {
+      const dock = createMaterialDock();
+      footer.appendChild(dock);
+      renderMaterialPanel();
+    }
     dom.upsertMessageTranslateButtons(document, translateMessageNode);
     dom.restoreCustomerTranslations(document, customerTranslationCache);
     dom.syncMessageTranslateButtonStates(document);
@@ -444,8 +711,9 @@
   if (chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local") return;
-      if (
-        changes.enableTripleSpace ||
+    if (
+      changes[MATERIAL_STORAGE_KEY] ||
+      changes.enableTripleSpace ||
         changes.autoReadContext ||
         changes.contextLimit ||
         changes.baseUrl ||
@@ -453,10 +721,14 @@
         changes.style ||
         changes.promptMode ||
         changes.customPrompt
-      ) {
-        refreshSettings();
-      }
-    });
+    ) {
+      refreshSettings();
+    }
+    if (changes[MATERIAL_STORAGE_KEY]) {
+      materialLibrary = materialTools.normalizeMaterialLibrary(changes[MATERIAL_STORAGE_KEY].newValue);
+      renderMaterialPanel();
+    }
+  });
   }
 
   chrome.runtime.onMessage.addListener((message) => {
@@ -471,5 +743,6 @@
   const observer = new MutationObserver(buttonScheduler.schedule);
   observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
   refreshSettings();
+  loadMaterialLibrary().then(renderMaterialPanel).catch(() => {});
   buttonScheduler.flush();
 })();

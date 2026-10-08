@@ -20,7 +20,22 @@
     currentTargetLanguage: document.getElementById("currentTargetLanguage"),
     currentContext: document.getElementById("currentContext"),
     dirtyState: document.getElementById("dirtyState"),
-    form: document.getElementById("settings-form")
+    form: document.getElementById("settings-form"),
+    phraseTitle: document.getElementById("phraseTitle"),
+    phraseCategory: document.getElementById("phraseCategory"),
+    phraseBody: document.getElementById("phraseBody"),
+    addPhrase: document.getElementById("addPhrase"),
+    phraseList: document.getElementById("phraseList"),
+    imageGroupTitle: document.getElementById("imageGroupTitle"),
+    imageGroupCategory: document.getElementById("imageGroupCategory"),
+    imageGroupFiles: document.getElementById("imageGroupFiles"),
+    addImageGroup: document.getElementById("addImageGroup"),
+    imageGroupList: document.getElementById("imageGroupList"),
+    fileGroupTitle: document.getElementById("fileGroupTitle"),
+    fileGroupCategory: document.getElementById("fileGroupCategory"),
+    fileGroupFiles: document.getElementById("fileGroupFiles"),
+    addFileGroup: document.getElementById("addFileGroup"),
+    fileGroupList: document.getElementById("fileGroupList")
   };
 
   const languageLabels = {
@@ -54,6 +69,7 @@
   };
 
   let isLoading = true;
+  let materialLibrary = globalThis.WhatsAppTranslatorMaterials.normalizeMaterialLibrary({});
 
   function setStatus(message, isError) {
     fields.status.textContent = message;
@@ -138,6 +154,19 @@
     isLoading = false;
   }
 
+  async function loadMaterialLibrary() {
+    const data = await chrome.storage.local.get(["materialLibrary"]);
+    materialLibrary = globalThis.WhatsAppTranslatorMaterials.normalizeMaterialLibrary(data.materialLibrary);
+    renderMaterialLibrary();
+  }
+
+  async function saveMaterialLibrary(message = "快捷素材已保存。") {
+    materialLibrary = globalThis.WhatsAppTranslatorMaterials.normalizeMaterialLibrary(materialLibrary);
+    await chrome.storage.local.set({ materialLibrary });
+    renderMaterialLibrary();
+    setStatus(message, false);
+  }
+
   async function saveSettings() {
     const settings = collectFormSettings();
 
@@ -196,6 +225,144 @@
     });
   }
 
+  function escapePreview(value, maxLength = 88) {
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve({
+          id: globalThis.WhatsAppTranslatorMaterials.makeId("file"),
+          name: file.name,
+          mimeType: file.type || "application/octet-stream",
+          size: file.size || 0,
+          dataUrl: String(reader.result || "")
+        });
+      };
+      reader.onerror = () => reject(reader.error || new Error("读取文件失败。"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function readSelectedFiles(input) {
+    const files = Array.from(input.files || []);
+    return Promise.all(files.map(fileToDataUrl));
+  }
+
+  function createMaterialRow(item, collectionName, preview) {
+    const row = document.createElement("div");
+    row.className = "material-row";
+    const usage = item.useCount > 0 ? `已使用 ${item.useCount} 次` : "未使用";
+    row.innerHTML = `
+      <strong></strong>
+      <small></small>
+      <div class="material-row-actions">
+        <small></small>
+        <button type="button" class="danger-button">删除</button>
+      </div>
+    `;
+    row.querySelector("strong").textContent = item.title;
+    row.querySelectorAll("small")[0].textContent = preview;
+    row.querySelectorAll("small")[1].textContent = `${item.category || "未分类"} · ${usage}`;
+    row.querySelector("button").addEventListener("click", async () => {
+      materialLibrary[collectionName] = materialLibrary[collectionName].filter((candidate) => candidate.id !== item.id);
+      await saveMaterialLibrary("已删除素材。");
+    });
+    return row;
+  }
+
+  function renderMaterialList(container, items, collectionName, previewForItem) {
+    container.innerHTML = "";
+    const visibleItems = globalThis.WhatsAppTranslatorMaterials
+      .sortMaterialItems(items)
+      .filter((item) => !item.isPlaceholder || item.files.length);
+    if (!visibleItems.length) {
+      const empty = document.createElement("p");
+      empty.className = "material-row";
+      empty.textContent = "暂无素材。";
+      container.appendChild(empty);
+      return;
+    }
+    visibleItems.forEach((item) => {
+      container.appendChild(createMaterialRow(item, collectionName, previewForItem(item)));
+    });
+  }
+
+  function renderMaterialLibrary() {
+    renderMaterialList(
+      fields.phraseList,
+      materialLibrary.phrases,
+      "phrases",
+      (item) => escapePreview(item.body)
+    );
+    renderMaterialList(
+      fields.imageGroupList,
+      materialLibrary.imageGroups,
+      "imageGroups",
+      (item) => `${item.files.length} 张图片`
+    );
+    renderMaterialList(
+      fields.fileGroupList,
+      materialLibrary.fileGroups,
+      "fileGroups",
+      (item) => `${item.files.length} 个文件：${escapePreview(item.files.map((file) => file.name).join("、"))}`
+    );
+  }
+
+  async function addPhrase() {
+    const title = fields.phraseTitle.value.trim();
+    const body = fields.phraseBody.value.trim();
+    if (!title || !body) {
+      setStatus("请填写话术标题和内容。", true);
+      return;
+    }
+    materialLibrary.phrases.push({
+      id: globalThis.WhatsAppTranslatorMaterials.makeId("phrase"),
+      type: "phrase",
+      title,
+      category: fields.phraseCategory.value.trim() || "常用",
+      body,
+      note: "",
+      useCount: 0,
+      lastUsedAt: 0
+    });
+    fields.phraseTitle.value = "";
+    fields.phraseCategory.value = "";
+    fields.phraseBody.value = "";
+    await saveMaterialLibrary("话术已添加。");
+  }
+
+  async function addFileGroup(kind) {
+    const isImage = kind === "image";
+    const titleField = isImage ? fields.imageGroupTitle : fields.fileGroupTitle;
+    const categoryField = isImage ? fields.imageGroupCategory : fields.fileGroupCategory;
+    const fileInput = isImage ? fields.imageGroupFiles : fields.fileGroupFiles;
+    const collectionName = isImage ? "imageGroups" : "fileGroups";
+    const title = titleField.value.trim();
+    const files = await readSelectedFiles(fileInput);
+    if (!title || !files.length) {
+      setStatus(isImage ? "请填写图片组名称并选择图片。" : "请填写文件组名称并选择文件。", true);
+      return;
+    }
+    materialLibrary[collectionName].push({
+      id: globalThis.WhatsAppTranslatorMaterials.makeId(isImage ? "image-group" : "file-group"),
+      type: isImage ? "imageGroup" : "fileGroup",
+      title,
+      category: categoryField.value.trim() || (isImage ? "图片" : "文件"),
+      note: "",
+      files,
+      useCount: 0,
+      lastUsedAt: 0
+    });
+    titleField.value = "";
+    categoryField.value = "";
+    fileInput.value = "";
+    await saveMaterialLibrary(isImage ? "图片组已添加。" : "文件组已添加。");
+  }
+
   fields.form.addEventListener("submit", async (event) => {
     event.preventDefault();
     await saveSettings();
@@ -231,6 +398,10 @@
     if (button) button.addEventListener("click", testApiConnection);
   });
 
+  fields.addPhrase.addEventListener("click", addPhrase);
+  fields.addImageGroup.addEventListener("click", () => addFileGroup("image").catch((error) => setStatus(error.message || "添加图片组失败。", true)));
+  fields.addFileGroup.addEventListener("click", () => addFileGroup("file").catch((error) => setStatus(error.message || "添加文件组失败。", true)));
+
   fields.resetPrompt.addEventListener("click", () => {
     fields.promptMode.value = globalThis.WhatsAppTranslatorPrompt.DEFAULT_SETTINGS.promptMode;
     fields.customPrompt.value = globalThis.WhatsAppTranslatorPrompt.DEFAULT_SETTINGS.customPrompt;
@@ -240,4 +411,5 @@
   });
 
   loadSettings();
+  loadMaterialLibrary();
 })();

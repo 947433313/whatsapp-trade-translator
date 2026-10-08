@@ -24,6 +24,7 @@
             <button type="button" class="nav-item" data-section-target="draft">输入翻译</button>
             <button type="button" class="nav-item" data-section-target="messages">消息翻译</button>
             <button type="button" class="nav-item" data-section-target="prompts">提示词</button>
+            <button type="button" class="nav-item" data-section-target="materials">快捷素材</button>
             <button type="button" class="nav-item" data-section-target="advanced">高级</button>
           </nav>
 
@@ -286,6 +287,56 @@
             </div>
               </section>
 
+              <section id="materials" class="settings-panel" data-section="materials">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Materials</p>
+                <h3>快捷素材</h3>
+                <p>管理 WhatsApp 页面横条里的常用话术、图片组合和文件组合。点击素材只会插入或添加到预览，不会自动发送。</p>
+              </div>
+            </div>
+
+            <div class="materials-layout">
+              <article class="material-editor">
+                <h4>常用话术</h4>
+                <div class="mini-form">
+                  <input id="phraseTitle" type="text" placeholder="标题，例如：确认库存">
+                  <input id="phraseCategory" type="text" placeholder="分类，例如：报价 / 物流">
+                  <textarea id="phraseBody" rows="4" placeholder="英文话术内容，点击后会插入 WhatsApp 输入框"></textarea>
+                  <button id="addPhrase" type="button" class="secondary-button">添加话术</button>
+                </div>
+                <div id="phraseList" class="material-list"></div>
+              </article>
+
+              <article class="material-editor">
+                <h4>图片组合</h4>
+                <div class="mini-form">
+                  <input id="imageGroupTitle" type="text" placeholder="组合名称，例如：LY-F03 图片">
+                  <input id="imageGroupCategory" type="text" placeholder="分类，例如：风扇 / 电池">
+                  <input id="imageGroupFiles" type="file" accept="image/*" multiple>
+                  <button id="addImageGroup" type="button" class="secondary-button">添加图片组</button>
+                </div>
+                <div id="imageGroupList" class="material-list"></div>
+              </article>
+
+              <article class="material-editor">
+                <h4>文件组合</h4>
+                <div class="mini-form">
+                  <input id="fileGroupTitle" type="text" placeholder="组合名称，例如：报价单 + 规格书">
+                  <input id="fileGroupCategory" type="text" placeholder="分类，例如：报价 / 资料">
+                  <input id="fileGroupFiles" type="file" multiple>
+                  <button id="addFileGroup" type="button" class="secondary-button">添加文件组</button>
+                </div>
+                <div id="fileGroupList" class="material-list"></div>
+              </article>
+            </div>
+
+            <div class="help-card">
+              <h4>使用方式</h4>
+              <p>刷新 WhatsApp Web 后，在输入框上方的细横条处悬停，点击“素材”打开快捷窗口。窗口会记住上次打开的分类，并把常用素材排在前面。</p>
+            </div>
+              </section>
+
               <section id="advanced" class="settings-panel" data-section="advanced">
             <div class="panel-heading">
               <div>
@@ -325,6 +376,7 @@
       </div>
     </div>
     <script src="../src/shared/prompt.js"></script>
+    <script src="../src/shared/materials.js"></script>
     <script src="options.js"></script>
   </body>
 </html>
