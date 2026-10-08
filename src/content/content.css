@@ -1,14 +1,18 @@
 #wgtt-action-bar {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: 4px;
+  bottom: 1px;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 7px;
+  gap: 4px;
+  height: 28px;
   max-width: min(520px, calc(100vw - 180px));
   pointer-events: none;
+  opacity: 0;
+  transform: translateY(5px) scale(0.98);
+  transition: opacity 140ms ease, transform 140ms ease;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -16,17 +20,24 @@
   min-width: 0;
 }
 
+#wgtt-material-dock[data-hover="true"] #wgtt-action-bar,
+#wgtt-material-dock[data-open="true"] #wgtt-action-bar,
+#wgtt-action-bar:has(#wgtt-status:not(:empty)) {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
 #wgtt-translate-button {
   position: static;
   min-width: 36px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  background: #0f766e;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(194, 255, 247, 0.16);
+  border-radius: 7px;
+  background: rgba(15, 118, 110, 0.86);
   color: #ffffff;
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -34,14 +45,14 @@
 #wgtt-translate-all-button {
   position: static;
   min-width: 54px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  background: #155e75;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(194, 255, 247, 0.16);
+  border-radius: 7px;
+  background: rgba(21, 94, 117, 0.86);
   color: #ffffff;
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -49,14 +60,14 @@
 #wgtt-cancel-all-button {
   position: static;
   min-width: 54px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  background: #4b5563;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(230, 243, 240, 0.16);
+  border-radius: 7px;
+  background: rgba(75, 85, 99, 0.82);
   color: #ffffff;
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -115,7 +126,7 @@
   bottom: 64px;
   z-index: 2147483646;
   width: min(calc(100vw - 180px), 760px);
-  height: 36px;
+  height: 32px;
   pointer-events: auto;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -123,37 +134,37 @@
 .wgtt-material-rail {
   position: absolute;
   left: 0;
-  right: 210px;
-  bottom: 13px;
-  height: 6px;
+  right: 0;
+  bottom: 0;
+  height: 30px;
   border-radius: 999px;
-  background: rgba(13, 148, 136, 0.34);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  background: rgba(13, 148, 136, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 201, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12);
   transition: background 140ms ease, transform 140ms ease;
 }
 
 #wgtt-material-dock[data-hover="true"] .wgtt-material-rail,
 #wgtt-material-dock[data-open="true"] .wgtt-material-rail {
-  background: rgba(13, 148, 136, 0.72);
+  background: rgba(13, 148, 136, 0.34);
   transform: translateY(-1px);
 }
 
 .wgtt-material-trigger {
   position: absolute;
-  right: 202px;
-  bottom: 4px;
+  right: 170px;
+  bottom: 1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 28px;
   width: 32px;
   min-width: 0;
-  border: 0;
-  border-radius: 8px;
-  background: #0f766e;
+  border: 1px solid rgba(194, 255, 247, 0.16);
+  border-radius: 7px;
+  background: rgba(15, 118, 110, 0.9);
   color: #ffffff;
   font: 800 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
   cursor: pointer;
   opacity: 0;
   transform: translateY(6px) scale(0.96);
