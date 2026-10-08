@@ -132,10 +132,15 @@
   background: rgba(153, 27, 27, 0.94);
 }
 
+footer:has(> #wgtt-material-dock) {
+  position: relative;
+  margin-top: 44px;
+}
+
 #wgtt-material-dock {
-  position: fixed;
+  position: absolute;
   right: min(86px, 5vw);
-  bottom: 64px;
+  top: -40px;
   z-index: 2147483646;
   width: 180px;
   height: 36px;

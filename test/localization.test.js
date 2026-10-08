@@ -218,6 +218,9 @@ test("bottom controls stay compact and readable without shifting on hover", () =
   assert.match(css, /#wgtt-action-bar/);
   assert.match(css, /\.wgtt-material-actions/);
   assert.match(css, /#wgtt-material-dock\s*\{[^}]*width:\s*180px/);
+  assert.match(css, /footer:has\(> #wgtt-material-dock\)\s*\{[^}]*margin-top:\s*44px/);
+  assert.match(css, /#wgtt-material-dock\s*\{[^}]*position:\s*absolute;[^}]*top:\s*-40px/);
+  assert.doesNotMatch(css, /#wgtt-material-dock\s*\{[^}]*position:\s*fixed/);
   assert.match(css, /#wgtt-action-bar\s*\{[^}]*bottom:\s*4px/);
   assert.match(css, /#wgtt-action-bar[\s\S]*height:\s*28px/);
   assert.match(css, /#wgtt-action-bar\s*\{[^}]*gap:\s*4px/);
