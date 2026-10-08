@@ -1,18 +1,18 @@
 #wgtt-action-bar {
   position: absolute;
-  right: 4px;
-  bottom: 1px;
+  right: 8px;
+  bottom: -9px;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 12px;
   height: 28px;
   max-width: min(520px, calc(100vw - 180px));
   pointer-events: none;
-  opacity: 0;
-  transform: translateY(5px) scale(0.98);
-  transition: opacity 140ms ease, transform 140ms ease;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: gap 160ms ease, transform 160ms ease;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -25,51 +25,88 @@
 #wgtt-action-bar:has(#wgtt-status:not(:empty)) {
   opacity: 1;
   transform: translateY(0) scale(1);
+  gap: 6px;
 }
 
 #wgtt-translate-button {
   position: static;
-  min-width: 36px;
+  width: 24px;
+  min-width: 0;
   height: 28px;
-  padding: 0 10px;
+  overflow: hidden;
+  padding: 0;
   border: 1px solid rgba(194, 255, 247, 0.16);
-  border-radius: 7px;
-  background: rgba(15, 118, 110, 0.86);
-  color: #ffffff;
+  border-radius: 999px;
+  background: #0f766e;
+  color: transparent;
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: none;
   cursor: pointer;
   pointer-events: auto;
+  white-space: nowrap;
+  transition: width 160ms ease, color 120ms ease, background 120ms ease, border-radius 160ms ease;
 }
 
 #wgtt-translate-all-button {
   position: static;
-  min-width: 54px;
+  width: 24px;
+  min-width: 0;
   height: 28px;
-  padding: 0 10px;
+  overflow: hidden;
+  padding: 0;
   border: 1px solid rgba(194, 255, 247, 0.16);
-  border-radius: 7px;
-  background: rgba(21, 94, 117, 0.86);
-  color: #ffffff;
+  border-radius: 999px;
+  background: #0891b2;
+  color: transparent;
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: none;
   cursor: pointer;
   pointer-events: auto;
+  white-space: nowrap;
+  transition: width 160ms ease, color 120ms ease, background 120ms ease, border-radius 160ms ease;
 }
 
 #wgtt-cancel-all-button {
   position: static;
-  min-width: 54px;
+  width: 24px;
+  min-width: 0;
   height: 28px;
-  padding: 0 10px;
+  overflow: hidden;
+  padding: 0;
   border: 1px solid rgba(230, 243, 240, 0.16);
-  border-radius: 7px;
-  background: rgba(75, 85, 99, 0.82);
-  color: #ffffff;
+  border-radius: 999px;
+  background: #4b5563;
+  color: transparent;
   font: 700 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: none;
   cursor: pointer;
   pointer-events: auto;
+  white-space: nowrap;
+  transition: width 160ms ease, color 120ms ease, background 120ms ease, border-radius 160ms ease;
+}
+
+#wgtt-material-dock[data-hover="true"] #wgtt-translate-button,
+#wgtt-material-dock[data-open="true"] #wgtt-translate-button,
+#wgtt-translate-button:focus-visible {
+  width: 42px;
+  border-radius: 8px;
+  color: #ffffff;
+}
+
+#wgtt-material-dock[data-hover="true"] #wgtt-translate-all-button,
+#wgtt-material-dock[data-open="true"] #wgtt-translate-all-button,
+#wgtt-translate-all-button:focus-visible {
+  width: 70px;
+  border-radius: 8px;
+  color: #ffffff;
+}
+
+#wgtt-material-dock[data-hover="true"] #wgtt-cancel-all-button,
+#wgtt-material-dock[data-open="true"] #wgtt-cancel-all-button,
+#wgtt-cancel-all-button:focus-visible {
+  width: 70px;
+  border-radius: 8px;
+  color: #ffffff;
 }
 
 #wgtt-translate-button:hover {
@@ -125,7 +162,7 @@
   right: 86px;
   bottom: 64px;
   z-index: 2147483646;
-  width: min(calc(100vw - 180px), 760px);
+  width: min(calc(100vw - 180px), 360px);
   height: 32px;
   pointer-events: auto;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -136,38 +173,38 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 30px;
+  height: 10px;
   border-radius: 999px;
-  background: rgba(13, 148, 136, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(125, 211, 201, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(229, 231, 235, 0.42), 0 2px 8px rgba(0, 0, 0, 0.12);
   transition: background 140ms ease, transform 140ms ease;
 }
 
 #wgtt-material-dock[data-hover="true"] .wgtt-material-rail,
 #wgtt-material-dock[data-open="true"] .wgtt-material-rail {
-  background: rgba(13, 148, 136, 0.34);
+  background: rgba(255, 255, 255, 0.98);
   transform: translateY(-1px);
 }
 
 .wgtt-material-trigger {
   position: absolute;
-  right: 170px;
-  bottom: 1px;
+  right: 230px;
+  bottom: -9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 28px;
-  width: 32px;
+  width: 28px;
   min-width: 0;
   border: 1px solid rgba(194, 255, 247, 0.16);
-  border-radius: 7px;
+  border-radius: 999px;
   background: rgba(15, 118, 110, 0.9);
   color: #ffffff;
   font: 800 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: none;
   cursor: pointer;
-  opacity: 0;
-  transform: translateY(6px) scale(0.96);
+  opacity: 1;
+  transform: translateY(0) scale(1);
   transition: opacity 140ms ease, transform 140ms ease, background 140ms ease;
 }
 

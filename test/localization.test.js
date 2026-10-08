@@ -167,12 +167,12 @@ test("material rail keeps the page quiet until hover by using an icon trigger", 
   assert.doesNotMatch(contentScript, />▦</);
   assert.match(css, /\.wgtt-material-trigger::before/);
   assert.match(css, /\.wgtt-material-icon::before/);
-  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*760px\)/);
-  assert.match(css, /\.wgtt-material-rail[\s\S]*height:\s*30px/);
+  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*360px\)/);
+  assert.match(css, /\.wgtt-material-rail[\s\S]*height:\s*10px/);
   assert.match(css, /\.wgtt-material-rail[\s\S]*right:\s*0/);
-  assert.match(css, /\.wgtt-material-trigger[\s\S]*width:\s*32px/);
+  assert.match(css, /\.wgtt-material-trigger[\s\S]*width:\s*28px/);
   assert.match(css, /\.wgtt-material-trigger[\s\S]*min-width:\s*0/);
-  assert.match(css, /\.wgtt-material-trigger[\s\S]*bottom:\s*1px/);
+  assert.match(css, /\.wgtt-material-trigger[\s\S]*bottom:\s*-9px/);
 });
 
 test("material image sending waits for WhatsApp preview before showing success", () => {
@@ -216,22 +216,25 @@ test("bottom controls live on the material rail instead of the WhatsApp composer
   assert.doesNotMatch(contentScript, /const actionBar = getActionBar\(footer\)/);
   assert.match(css, /#wgtt-action-bar/);
   assert.match(css, /\.wgtt-material-actions/);
-  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*760px\)/);
-  assert.match(css, /#wgtt-action-bar[\s\S]*bottom:\s*1px/);
+  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*360px\)/);
+  assert.match(css, /#wgtt-action-bar[\s\S]*bottom:\s*-9px/);
   assert.match(css, /#wgtt-action-bar[\s\S]*height:\s*28px/);
-  assert.match(css, /#wgtt-action-bar[\s\S]*opacity:\s*0/);
+  assert.match(css, /#wgtt-action-bar[\s\S]*opacity:\s*1/);
   assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-action-bar/);
   assert.match(css, /#wgtt-material-dock\[data-hover="true"\] \.wgtt-material-trigger/);
   assert.match(css, /#wgtt-status[\s\S]*position:\s*static/);
   assert.match(css, /#wgtt-status:empty[\s\S]*display:\s*none/);
   assert.match(css, /#wgtt-translate-button[\s\S]*position:\s*static/);
-  assert.match(css, /#wgtt-translate-button[\s\S]*height:\s*28px/);
+  assert.match(css, /#wgtt-translate-button[\s\S]*width:\s*24px/);
+  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-translate-button[\s\S]*width:\s*42px/);
   assert.match(css, /#wgtt-translate-button[\s\S]*box-shadow:\s*none/);
   assert.match(css, /#wgtt-translate-all-button[\s\S]*position:\s*static/);
-  assert.match(css, /#wgtt-translate-all-button[\s\S]*height:\s*28px/);
+  assert.match(css, /#wgtt-translate-all-button[\s\S]*width:\s*24px/);
+  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-translate-all-button[\s\S]*width:\s*70px/);
   assert.match(css, /#wgtt-translate-all-button[\s\S]*box-shadow:\s*none/);
   assert.match(css, /#wgtt-cancel-all-button[\s\S]*position:\s*static/);
-  assert.match(css, /#wgtt-cancel-all-button[\s\S]*height:\s*28px/);
+  assert.match(css, /#wgtt-cancel-all-button[\s\S]*width:\s*24px/);
+  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-cancel-all-button[\s\S]*width:\s*70px/);
   assert.match(css, /#wgtt-cancel-all-button[\s\S]*box-shadow:\s*none/);
 });
 
