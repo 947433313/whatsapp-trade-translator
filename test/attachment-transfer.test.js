@@ -8,6 +8,47 @@ const source = fs.readFileSync(path.join(__dirname, "../src/content/content-scri
 const start = source.indexOf("  async function attachFilesToWhatsApp(");
 const end = source.indexOf("\n  function ", start + 1);
 
+function selectInput(inputs, kind) {
+  const selectionStart = source.indexOf("  function chooseFileInput(");
+  const selectionEnd = source.indexOf("\n  function ", selectionStart + 1);
+  const context = vm.createContext({
+    document: { querySelectorAll: () => inputs },
+    MATERIAL_DOCK_ID: "dock", ACTION_BAR_ID: "actions"
+  });
+  vm.runInContext(source.slice(selectionStart, selectionEnd), context);
+  return context.chooseFileInput(kind);
+}
+
+function fileInput(accept, multiple = true, label = "") {
+  return {
+    multiple, disabled: false,
+    getAttribute: (name) => name === "accept" ? accept : name === "aria-label" ? label : null,
+    closest: () => null
+  };
+}
+
+test("photos never use a later sticker input", () => {
+  const photo = fileInput("image/*,video/mp4,video/3gpp,video/quicktime");
+  const sticker = fileInput("image/*", false);
+  assert.equal(selectInput([photo, sticker], "image"), photo);
+});
+
+test("unknown or sticker-only inputs fail closed", () => {
+  assert.equal(selectInput([fileInput("image/*", false)], "image"), null);
+  assert.equal(selectInput([fileInput("")], "image"), null);
+  assert.equal(selectInput([fileInput("image/*,video/*", true, "Create sticker")], "image"), null);
+});
+
+test("document selection does not fall back to audio or stickers", () => {
+  const doc = fileInput("*");
+  assert.equal(selectInput([doc, fileInput("audio/*"), fileInput("image/*")], "file"), doc);
+  assert.equal(selectInput([fileInput("audio/*")], "file"), null);
+});
+
+test("ambiguous media inputs fail closed", () => {
+  assert.equal(selectInput([fileInput("image/*,video/*"), fileInput("image/*,video/*")], "image"), null);
+});
+
 test("attachment change exposes selected files through the native input getter", async () => {
   let nativeFiles = [];
   let receivedFiles;

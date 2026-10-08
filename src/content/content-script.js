@@ -462,13 +462,21 @@
 
   function chooseFileInput(kind) {
     const inputs = Array.from(document.querySelectorAll("input[type=\"file\"]")).filter((input) => {
-      return !input.closest(`#${MATERIAL_DOCK_ID}`) && !input.closest(`#${ACTION_BAR_ID}`);
+      return !input.disabled && !input.closest(`#${MATERIAL_DOCK_ID}`) && !input.closest(`#${ACTION_BAR_ID}`);
     });
-    if (!inputs.length) return null;
-    const newestInputs = inputs.slice().reverse();
-    const imageInput = newestInputs.find((input) => /image|video/i.test(input.getAttribute("accept") || ""));
-    const documentInput = newestInputs.find((input) => !/image|video/i.test(input.getAttribute("accept") || ""));
-    return kind === "image" ? (imageInput || inputs[inputs.length - 1]) : (documentInput || inputs[inputs.length - 1]);
+    const candidates = inputs.filter((input) => {
+      const label = ["aria-label", "title", "data-testid"].map((name) => input.getAttribute(name) || "").join(" ");
+      if (/sticker|avatar|profile|贴图|貼圖|贴纸|貼紙|表情|头像|頭像/i.test(label)) return false;
+      const accept = (input.getAttribute("accept") || "").toLowerCase().split(",").map((value) => value.trim());
+      // Sticker inputs also accept images. Require the combined photo/video
+      // picker and never fall back to an unrelated upload handler.
+      if (kind === "image") {
+        return input.multiple && accept.some((value) => value.startsWith("image/")) &&
+          accept.some((value) => value.startsWith("video/"));
+      }
+      return input.multiple && accept.some((value) => value === "*" || value === "*/*");
+    });
+    return candidates.length === 1 ? candidates[0] : null;
   }
 
   function findAttachmentMenuButton() {
@@ -584,7 +592,7 @@
     openWhatsAppAttachmentMenu();
     const input = await waitForWhatsAppFileInput(kind);
     if (!input || typeof DataTransfer === "undefined") {
-      setStatus("没有找到 WhatsApp 附件入口。请先点一下 WhatsApp 的 + 号，再重试。", true);
+      setStatus("无法明确识别 WhatsApp 照片或文件入口，已停止上传以避免误发为贴图。请使用 WhatsApp 的 + 号手动选择素材。", true);
       return false;
     }
     try {
