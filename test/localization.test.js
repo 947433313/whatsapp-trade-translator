@@ -159,7 +159,7 @@ test("materials settings are arranged as roomy editors with separate management 
   assert.doesNotMatch(css, /\.materials-layout\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
 });
 
-test("material rail keeps the page quiet until hover by using an icon trigger", () => {
+test("material dock uses a compact translucent rail with an icon trigger", () => {
   const contentScript = read("src/content/content-script.js");
   const css = read("src/content/content.css");
 
@@ -167,12 +167,13 @@ test("material rail keeps the page quiet until hover by using an icon trigger", 
   assert.doesNotMatch(contentScript, />▦</);
   assert.match(css, /\.wgtt-material-trigger::before/);
   assert.match(css, /\.wgtt-material-icon::before/);
-  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*360px\)/);
-  assert.match(css, /\.wgtt-material-rail[\s\S]*height:\s*10px/);
+  assert.match(css, /#wgtt-material-dock\s*\{[^}]*width:\s*180px/);
+  assert.match(css, /\.wgtt-material-rail\s*\{[^}]*height:\s*36px/);
+  assert.match(css, /\.wgtt-material-rail\s*\{[^}]*backdrop-filter:\s*blur\(10px\)/);
   assert.match(css, /\.wgtt-material-rail[\s\S]*right:\s*0/);
   assert.match(css, /\.wgtt-material-trigger[\s\S]*width:\s*28px/);
   assert.match(css, /\.wgtt-material-trigger[\s\S]*min-width:\s*0/);
-  assert.match(css, /\.wgtt-material-trigger[\s\S]*bottom:\s*-9px/);
+  assert.match(css, /\.wgtt-material-trigger\s*\{[^}]*bottom:\s*4px/);
 });
 
 test("material image sending waits for WhatsApp preview before showing success", () => {
@@ -204,7 +205,7 @@ test("material panel renders image thumbnails for image groups", () => {
   assert.match(css, /\.wgtt-material-thumb-more/);
 });
 
-test("bottom controls live on the material rail instead of the WhatsApp composer", () => {
+test("bottom controls stay compact and readable without shifting on hover", () => {
   const contentScript = read("src/content/content-script.js");
   const css = read("src/content/content.css");
 
@@ -216,26 +217,18 @@ test("bottom controls live on the material rail instead of the WhatsApp composer
   assert.doesNotMatch(contentScript, /const actionBar = getActionBar\(footer\)/);
   assert.match(css, /#wgtt-action-bar/);
   assert.match(css, /\.wgtt-material-actions/);
-  assert.match(css, /#wgtt-material-dock[\s\S]*width:\s*min\(calc\(100vw - 180px\),\s*360px\)/);
-  assert.match(css, /#wgtt-action-bar[\s\S]*bottom:\s*-9px/);
+  assert.match(css, /#wgtt-material-dock\s*\{[^}]*width:\s*180px/);
+  assert.match(css, /#wgtt-action-bar\s*\{[^}]*bottom:\s*4px/);
   assert.match(css, /#wgtt-action-bar[\s\S]*height:\s*28px/);
-  assert.match(css, /#wgtt-action-bar[\s\S]*opacity:\s*1/);
-  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-action-bar/);
-  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] \.wgtt-material-trigger/);
-  assert.match(css, /#wgtt-status[\s\S]*position:\s*static/);
+  assert.match(css, /#wgtt-action-bar\s*\{[^}]*gap:\s*4px/);
+  assert.doesNotMatch(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-action-bar/);
+  assert.match(css, /#wgtt-status\s*\{[^}]*position:\s*absolute/);
   assert.match(css, /#wgtt-status:empty[\s\S]*display:\s*none/);
-  assert.match(css, /#wgtt-translate-button[\s\S]*position:\s*static/);
-  assert.match(css, /#wgtt-translate-button[\s\S]*width:\s*24px/);
-  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-translate-button[\s\S]*width:\s*42px/);
-  assert.match(css, /#wgtt-translate-button[\s\S]*box-shadow:\s*none/);
-  assert.match(css, /#wgtt-translate-all-button[\s\S]*position:\s*static/);
-  assert.match(css, /#wgtt-translate-all-button[\s\S]*width:\s*24px/);
-  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-translate-all-button[\s\S]*width:\s*70px/);
-  assert.match(css, /#wgtt-translate-all-button[\s\S]*box-shadow:\s*none/);
-  assert.match(css, /#wgtt-cancel-all-button[\s\S]*position:\s*static/);
-  assert.match(css, /#wgtt-cancel-all-button[\s\S]*width:\s*24px/);
-  assert.match(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-cancel-all-button[\s\S]*width:\s*70px/);
-  assert.match(css, /#wgtt-cancel-all-button[\s\S]*box-shadow:\s*none/);
+  assert.match(css, /#wgtt-translate-button\s*\{[^}]*width:\s*28px;[^}]*color:\s*#ffffff/);
+  assert.match(css, /#wgtt-translate-all-button\s*\{[^}]*width:\s*52px;[^}]*color:\s*#ffffff/);
+  assert.match(css, /#wgtt-cancel-all-button\s*\{[^}]*width:\s*52px;[^}]*color:\s*#ffffff/);
+  assert.doesNotMatch(css, /#wgtt-material-dock\[data-hover="true"\] #wgtt-(?:translate|translate-all|cancel-all)-button/);
+  assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
 });
 
 test("options page uses a centered square app-window layout", () => {
