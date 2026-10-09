@@ -165,6 +165,16 @@ test("extractVisibleMessages returns the latest visible messages with speaker la
   assert.deepEqual(extractVisibleMessages(root, 2), ["Me: 你好", "Customer: Price?"]);
 });
 
+test("extractVisibleMessages for a historical message excludes that message and future replies", () => {
+  const root = element("main");
+  root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[11:59] Me:" }, "hello, sir"));
+  const greeting = root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[13:16] Customer:" }, "Good morning"));
+  root.appendChild(element("div", { class: "message-out", "data-pre-plain-text": "[23:31] Me:" }, "How's it going with this order?"));
+  root.appendChild(element("div", { class: "message-in", "data-pre-plain-text": "[00:18] Customer:" }, "How are you"));
+
+  assert.deepEqual(extractVisibleMessages(root, 3, greeting), ["Me: hello, sir"]);
+});
+
 test("getVisibleMessageItems returns message nodes with stable text", () => {
   const root = element("main");
   const first = root.appendChild(element("div", { "data-pre-plain-text": "[10:01] Customer:" }, "Can you do 1k pcs?"));

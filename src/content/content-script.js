@@ -189,9 +189,9 @@
     }
   }
 
-  function sendCustomerTranslationRequest(messageText, settings, speaker = "customer") {
+  function sendCustomerTranslationRequest(messageText, settings, speaker = "customer", messageNode = null) {
     const contextMessages = settings.autoReadContext
-      ? dom.extractVisibleMessages(document, settings.contextLimit)
+      ? dom.extractVisibleMessages(document, settings.contextLimit, messageNode)
       : [];
 
     return new Promise((resolve, reject) => {
@@ -225,7 +225,7 @@
 
     try {
       const settings = await refreshSettings();
-      const translation = await sendCustomerTranslationRequest(selectedCustomerText, settings);
+      const translation = await sendCustomerTranslationRequest(selectedCustomerText, settings, "customer", selectedMessageNode);
       const inserted = dom.insertCustomerTranslation(selectedMessageNode, translation);
       if (inserted) rememberCustomerTranslation(selectedMessageNode, translation);
       dom.syncMessageTranslateButtonStates(document);
@@ -268,7 +268,7 @@
     try {
       const settings = await refreshSettings();
       const speaker = dom.isOutgoingMessageNode(messageNode) ? "me" : "customer";
-      const translation = await sendCustomerTranslationRequest(messageText, settings, speaker);
+      const translation = await sendCustomerTranslationRequest(messageText, settings, speaker, messageNode);
       const inserted = dom.insertCustomerTranslation(messageNode, translation);
       if (inserted) rememberCustomerTranslation(messageNode, translation);
       dom.syncMessageTranslateButtonStates(document);
@@ -306,7 +306,7 @@
       let translatedCount = 0;
       for (const item of items) {
         setStatus(`正在翻译客户消息 ${translatedCount + 1}/${items.length}...`, false);
-        const translation = await sendCustomerTranslationRequest(item.text, settings);
+        const translation = await sendCustomerTranslationRequest(item.text, settings, "customer", item.node);
         if (dom.insertCustomerTranslation(item.node, translation)) {
           rememberCustomerTranslation(item.node, translation);
           dom.syncMessageTranslateButtonStates(document);

@@ -388,11 +388,14 @@
     return cache[key] || null;
   }
 
-  function extractVisibleMessages(root, limit) {
+  function extractVisibleMessages(root, limit, beforeMessageNode) {
     const capped = Math.min(10, Math.max(0, Number.parseInt(limit, 10) || 0));
     if (!root || capped === 0 || typeof root.querySelectorAll !== "function") return [];
 
-    return getVisibleMessageItems(root, capped).map((item) => {
+    const items = getVisibleMessageItems(root, 0);
+    const end = beforeMessageNode ? items.findIndex((item) => item.node === beforeMessageNode) : items.length;
+    if (end < 0) return [];
+    return items.slice(0, end).slice(-capped).map((item) => {
       return `${getMessageSpeakerLabel(item.node)}: ${item.text}`;
     });
   }
