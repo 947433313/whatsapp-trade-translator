@@ -19,6 +19,7 @@ const STORAGE_KEYS = [
 
 const MAX_REQUEST_ATTEMPTS = 2;
 const RETRY_DELAY_MS = 650;
+const REQUEST_TIMEOUT_MS = 30000;
 
 async function getStoredSettings() {
   const data = await chrome.storage.local.get(STORAGE_KEYS);
@@ -93,22 +94,42 @@ async function resolveApiKey(apiKeyOverride) {
 }
 
 async function fetchChatCompletion({ endpoint, apiKey, body, normalized }) {
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("API 请求超时（30 秒），请检查网络后重试。");
+      error.retryable = true;
+      reject(error);
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+  });
   let response;
+  let data;
   try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify(body)
-    });
+    ({ response, data } = await Promise.race([
+      (async () => {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+        const data = await response.json().catch(() => ({}));
+        return { response, data };
+      })(),
+      timeout
+    ]));
   } catch (error) {
     error.retryable = true;
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data && data.error && data.error.message
       ? data.error.message
