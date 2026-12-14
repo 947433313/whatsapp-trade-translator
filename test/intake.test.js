@@ -26,3 +26,15 @@ test("拖入路径归到型号文件夹", () => {
   assert.deepStrictEqual(toScanPaths(["图库/F05/a.jpg", "图库/readme.jpg"]), ["product-assets/F05/a.jpg", ""]);
   assert.deepStrictEqual(toScanPaths(["x/product-assets/F05/a.jpg"]), ["x/product-assets/F05/a.jpg"]);
 });
+
+test("按文件内容识别格式，不靠后缀", () => {
+  const { sniffExt } = new Function(src + "return {sniffExt};")();
+  const b = s => Uint8Array.from(Buffer.from(s, "latin1"));
+  assert.strictEqual(sniffExt(b("\xff\xd8\xff\xe0xxxxxxxx")), "jpg");
+  assert.strictEqual(sniffExt(b("\x89PNG\r\n\x1a\nxxxx")), "png");
+  assert.strictEqual(sniffExt(b("GIF89axxxxxx")), "gif");
+  assert.strictEqual(sniffExt(b("RIFFxxxxWEBP")), "webp");
+  assert.strictEqual(sniffExt(b("\0\0\0\x18ftypmp42")), "mp4");
+  assert.strictEqual(sniffExt(b("\0\0\0\x18ftypheic")), "");
+  assert.strictEqual(sniffExt(b("garbage-bytes")), "");
+});

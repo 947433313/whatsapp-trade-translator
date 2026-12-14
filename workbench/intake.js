@@ -58,6 +58,21 @@ function toScanPaths(paths) {
     return s.length >= 3 ? ["product-assets", ...s.slice(1)].join("/") : "";
   });
 }
+
+// 认文件开头的特征字节；认不出返回空
+function sniffExt(bytes) {
+  const s = String.fromCharCode(...bytes.slice(0, 12));
+  if (s.startsWith("\xff\xd8\xff")) return "jpg";
+  if (s.startsWith("\x89PNG")) return "png";
+  if (s.startsWith("GIF8")) return "gif";
+  if (s.startsWith("RIFF") && s.slice(8, 12) === "WEBP") return "webp";
+  if (s.slice(4, 8) === "ftyp") {
+    const brand = s.slice(8, 12);
+    if (/^(hei|hev|mif|msf|avi)/.test(brand)) return "";
+    return brand.startsWith("qt") ? "mov" : "mp4";
+  }
+  return "";
+}
 /* INTAKE-PURE-END */
 
 (function () {
@@ -113,28 +128,63 @@ function toScanPaths(paths) {
     return true;
   }
 
-  async function readEntry(entry, prefix, out) {
+  async function readEntry(entry, prefix, out, failed) {
     const path = prefix + entry.name;
-    if (entry.isFile) {
-      const [file] = await readIntoMemory([await new Promise((res, rej) => entry.file(res, rej))]);
-      if (file) out.push({ file, path });
-      return;
-    }
-    const reader = entry.createReader();
-    for (;;) {
-      const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
-      if (!batch.length) return;
-      for (const child of batch) await readEntry(child, path + "/", out);
+    try {
+      if (entry.isFile) {
+        const raw = await new Promise((res, rej) => entry.file(res, rej));
+        out.push({ raw: new File([await raw.arrayBuffer()], raw.name || entry.name, { type: raw.type }), path });
+        return;
+      }
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) return;
+        await Promise.all(batch.map(child => readEntry(child, path + "/", out, failed)));
+      }
+    } catch (e) {
+      failed.push(`${path}：读取失败（${e.name || e.message || e}）`);
     }
   }
 
-  async function handleDrop(entries) {
-    const found = [];
-    await Promise.all(entries.map(entry => readEntry(entry, "", found)));
-    const media = found.filter(x => classifyMediaFile(x.file) && !x.path.split("/").some(s => s.startsWith(".")));
+  // 有正常后缀的照旧；没后缀或点开头的，按内容补成能识别的文件名
+  async function toMedia({ raw, path }, failed) {
+    const name = path.split("/").pop();
+    if (name.startsWith("._") || name === ".DS_Store" || name === "Thumbs.db") return null;
+    const head = new Uint8Array(await raw.slice(0, 12).arrayBuffer());
+    if (classifyMediaFile(raw) && raw.size > 0 && !name.startsWith(".")) return { file: raw, path };
+    const ext = sniffExt(head);
+    if (!ext) {
+      const hex = [...head].map(b => b.toString(16).padStart(2, "0")).join(" ");
+      failed.push(`${name}｜大小 ${raw.size}｜类型 ${raw.type || "无"}｜开头 ${hex || "空"}`);
+      return null;
+    }
+    const fixedName = `${name.replace(/^\.+/, "").replace(/\.[^.]*$/, "") || "image"}.${ext}`;
+    const type = ext === "mp4" ? "video/mp4" : ext === "mov" ? "video/quicktime" : `image/${ext === "jpg" ? "jpeg" : ext}`;
+    return { file: new File([raw], fixedName, { type }), path: path.slice(0, path.length - name.length) + fixedName };
+  }
+
+  async function handleDrop(entries, plainFiles) {
+    const found = [], failed = [];
+    // 同时读取，晚一步临时文件可能就被清掉了
+    await Promise.all(entries.map(entry => readEntry(entry, "", found, failed)));
+    if (!found.length) {
+      for (const f of plainFiles) {
+        try { found.push({ raw: new File([await f.arrayBuffer()], f.name, { type: f.type }), path: f.name }); }
+        catch (e) { failed.push(`${f.name}：读取失败（${e.name}）`); }
+      }
+    }
+    // 整个隐藏文件夹（如 .git）跳过
+    const visible = found.filter(x => !x.path.split("/").slice(0, -1).some(s => s.startsWith(".")));
+    const media = (await Promise.all(visible.map(x => toMedia(x, failed)))).filter(Boolean);
     const loose = media.filter(x => !x.path.includes("/")).map(x => x.file);
     const foldered = media.filter(x => x.path.includes("/"));
-    if (!media.length) { showToast("没有找到图片或视频"); return; }
+    if (!media.length) {
+      alert("没能导入。请把这个窗口截图发给开发者：\n\n" + (failed.slice(0, 8).join("\n") || `收到 ${entries.length} 项，里面没有任何文件`) +
+        "\n\n可以先这样做：在微信里右键图片「另存为」到文件夹，再从文件夹拖进来。");
+      return;
+    }
+    if (failed.length) showToast(`有 ${failed.length} 个文件读不出或不是图片视频，已跳过`);
     if (foldered.length) {
       const paths = toScanPaths(foldered.map(x => x.path));
       const files = foldered.map((x, i) => paths[i] && withPath(x.file, paths[i])).filter(Boolean);
@@ -151,9 +201,10 @@ function toScanPaths(paths) {
     // 表单里原有的上传区已经处理过的，不重复处理
     if (currentView !== "catalog" || e.defaultPrevented) return;
     const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
-    if (!entries.length) return;
+    const plainFiles = [...e.dataTransfer.files];
+    if (!entries.length && !plainFiles.length) return;
     e.preventDefault();
-    handleDrop(entries).catch(err => showToast("导入失败：" + (err.message || err)));
+    handleDrop(entries, plainFiles).catch(err => showToast("导入失败：" + (err.message || err)));
   });
 
   /* ---- 从 Excel 粘贴 ---- */
