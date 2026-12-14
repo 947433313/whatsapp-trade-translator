@@ -412,3 +412,8 @@ footer:has(> #wgtt-material-dock) {
   font-weight: 500;
   line-height: 1.42;
 }
+
+/* 翻译后的中文含义：一行小卡片 */
+#wgtt-draft-review[data-english] p { margin: 0; align-items: flex-start; }
+#wgtt-draft-review[data-english] span { flex: 1; }
+#wgtt-draft-review[data-english] button { flex: none; border: 0; padding: 0 4px; background: transparent; color: #64748b; font-size: 16px; }

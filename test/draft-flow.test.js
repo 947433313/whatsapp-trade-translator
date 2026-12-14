@@ -30,6 +30,7 @@ function setup(options = {}) {
       }
     },
     refreshSettings: async () => ({ autoReadContext: false, reviewBeforeSend: Boolean(options.review) }),
+    showDraftMeaning: (english) => options.meanings?.push(english),
     showDraftReview: (request) => options.reviews.push(request),
     updateButtonState: () => {},
     setStatus: (...args) => statuses.push(args),
@@ -138,4 +139,14 @@ test("when the editor cannot be written, the translation is copied for manual pa
 
   assert.deepEqual(copied, ["Translated draft"]);
   assert.match(flow.statuses.at(-1)[0], /已复制/);
+});
+
+test("after a one-click translation the Chinese meaning is shown", async () => {
+  const meanings = [];
+  const flow = setup({ meanings });
+  await flow.run();
+  flow.respond("Translated draft");
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(meanings, ["Translated draft"]);
 });

@@ -170,6 +170,41 @@
       .catch((error) => { back.textContent = `回译失败：${error.message}`; });
   }
 
+  // 译文已写进输入框，在上方附中文含义；不挡发送
+  function showDraftMeaning(english, settings) {
+    const footer = getEditor()?.closest("footer");
+    if (!footer) return;
+    document.getElementById(REVIEW_ID)?.remove();
+    const box = document.createElement("div");
+    box.id = REVIEW_ID;
+    box.dataset.english = english;
+    const row = document.createElement("p");
+    const tag = document.createElement("b");
+    tag.textContent = "中文";
+    const meaning = document.createElement("span");
+    meaning.textContent = "正在翻回中文…";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "关闭中文含义");
+    close.addEventListener("click", () => box.remove());
+    row.append(tag, meaning, close);
+    box.appendChild(row);
+    footer.appendChild(box);
+    sendCustomerTranslationRequest(english, settings, "me")
+      .then((result) => { meaning.textContent = result?.precise || "没有返回中文"; })
+      .catch((error) => { meaning.textContent = `获取中文失败：${error.message}`; });
+  }
+
+  // 发出去了或改过内容，旧的中文含义就收掉
+  function dropStaleMeaning() {
+    const box = document.getElementById(REVIEW_ID);
+    if (!box?.dataset.english) return;
+    const squash = (text) => String(text || "").replace(/\s+/g, " ").trim();
+    const editor = getEditor();
+    if (!editor || squash(dom.readEditorText(editor)) !== squash(box.dataset.english)) box.remove();
+  }
+
   async function translateDraft() {
     if (isTranslating) return;
     const editor = getEditor();
@@ -225,12 +260,15 @@
             return Promise.resolve();
           }
           return dom.replaceEditorText(editor, response.translation).then((replaced) => {
-            if (replaced) setStatus("已翻译。", false);
-            else return copyInstead("翻译完成，但写入输入框失败。");
+            if (!replaced) return copyInstead("翻译完成，但写入输入框失败。");
+            setStatus("已翻译。", false);
+            return true;
           }).catch((error) => copyInstead(describeCaughtError(error, "翻译完成，但写入输入框失败。")));
         };
         if (!settings.reviewBeforeSend) {
-          write();
+          write().then((written) => {
+            if (written) showDraftMeaning(response.translation, settings);
+          });
           return;
         }
         setStatus("请核对后点「使用」。", false);
@@ -919,6 +957,7 @@
     dom.restoreCustomerTranslations(document, customerTranslationCache);
     dom.syncMessageTranslateButtonStates(document);
     updateButtonState();
+    dropStaleMeaning();
   }
 
   document.addEventListener("keydown", async (event) => {
@@ -936,6 +975,8 @@
     event.preventDefault();
     translateDraft();
   }, true);
+
+  document.addEventListener("input", dropStaleMeaning, true);
 
   // 点译文卡片展开或收起解读
   document.addEventListener("click", (event) => {
