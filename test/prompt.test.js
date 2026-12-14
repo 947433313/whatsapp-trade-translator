@@ -205,3 +205,9 @@ test("buildOwnMessagePrompt checks my sent message from seller perspective", () 
   assert.doesNotMatch(prompt, /customer's intent/i);
   assert.match(prompt, /Do you need the price quoted in US dollars or RMB\?/);
 });
+
+test("the draft prompt keeps who is speaking to whom", () => {
+  const prompt = require("../src/shared/prompt.js").buildTranslationPrompt({ draftText: "老板 你怎么不回复", settings: {} });
+  assert.match(prompt, /addressed directly to the person in this chat/);
+  assert.match(prompt, /Never turn 你 into they/);
+});

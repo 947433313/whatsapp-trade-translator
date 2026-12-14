@@ -364,6 +364,7 @@ footer:has(> #wgtt-material-dock) {
 }
 
 .wgtt-message-translation {
+  margin-bottom: 14px;
   margin-top: 6px;
   padding: 7px 9px;
   border-left: 4px solid #18a085;
