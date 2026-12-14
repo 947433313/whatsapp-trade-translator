@@ -156,6 +156,8 @@
 
     try {
       selectAllContent(editor);
+      // 等编辑器记下选区，否则粘贴会接在原文后面或被忽略
+      await new Promise((resolve) => setTimeout(resolve, 30));
       dispatchSyntheticPaste(editor, value);
       if (wasReplaced(editor, value, before)) return true;
       await new Promise((resolve) => setTimeout(resolve, 30));
@@ -173,6 +175,9 @@
     } catch {
       // Try the final DOM fallback.
     }
+
+    // WhatsApp 的富文本编辑器不接受直接改内容，硬改会把输入框弄坏
+    if (editor.getAttribute?.("data-lexical-editor") === "true") return false;
 
     if (editor.ownerDocument && typeof editor.ownerDocument.createTextNode === "function") {
       while (editor.firstChild && typeof editor.removeChild === "function") {

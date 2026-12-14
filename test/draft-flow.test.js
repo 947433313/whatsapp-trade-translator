@@ -22,6 +22,7 @@ function setup(options = {}) {
       extractVisibleMessages: () => [],
       replaceEditorText: async (node, value) => {
         if (options.rejectWrite) throw new Error("输入框写入异常");
+        if (options.failWrite) return false;
         writes.push([node, value]);
         node.text = value;
         node.value = value;
@@ -35,7 +36,8 @@ function setup(options = {}) {
     chrome: { runtime: { sendMessage: (_message, callback) => { respond = callback; } } },
     describeLastRuntimeError: () => "runtime error",
     describeCaughtError: (error) => error.message,
-    document: {}
+    document: {},
+    navigator: { clipboard: { writeText: async (text) => { options.copied?.push(text); } } }
   });
   vm.runInContext(source.slice(start, end), context);
   return {
@@ -125,4 +127,15 @@ test("accepting a review after the draft changed does not overwrite it", async (
   await reviews[0].accept();
 
   assert.equal(flow.writes.length, 0);
+});
+
+test("when the editor cannot be written, the translation is copied for manual paste", async () => {
+  const copied = [];
+  const flow = setup({ failWrite: true, copied });
+  await flow.run();
+  flow.respond("Translated draft");
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(copied, ["Translated draft"]);
+  assert.match(flow.statuses.at(-1)[0], /已复制/);
 });

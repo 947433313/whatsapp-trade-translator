@@ -155,6 +155,8 @@
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
+      // 按按钮时不让输入框失去焦点，否则 WhatsApp 可能不认后面的写入
+      button.addEventListener("mousedown", (event) => event.preventDefault());
       button.addEventListener("click", () => {
         box.remove();
         action();
@@ -214,16 +216,18 @@
           return;
         }
 
+        const copyInstead = (reason) => navigator.clipboard.writeText(response.translation)
+          .then(() => setStatus(`${reason}英文已复制，请在输入框全选后按 ⌘V。`, true))
+          .catch(() => setStatus(reason, true));
         const write = () => {
           if (getEditor() !== editor || readRawDraft() !== originalDraft) {
             setStatus("草稿或聊天已变化，已保留当前内容；需要时请重新翻译。", true);
             return Promise.resolve();
           }
           return dom.replaceEditorText(editor, response.translation).then((replaced) => {
-            setStatus(replaced ? "已翻译。" : "翻译完成，但写入输入框失败。", !replaced);
-          }).catch((error) => {
-            setStatus(describeCaughtError(error, "翻译完成，但写入输入框失败。"), true);
-          });
+            if (replaced) setStatus("已翻译。", false);
+            else return copyInstead("翻译完成，但写入输入框失败。");
+          }).catch((error) => copyInstead(describeCaughtError(error, "翻译完成，但写入输入框失败。")));
         };
         if (!settings.reviewBeforeSend) {
           write();

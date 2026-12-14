@@ -157,6 +157,12 @@
       "8. Do not add explanations, labels, markdown, quotes, or notes.",
       `9. Only output the translated ${targetLanguage} text.`,
       "10. Do not add promises, discounts, delivery dates, stock status, warranties, or product details that are not in the draft or context.",
+      "11. The draft is often spoken, fragmented Chinese. Work out what the seller means and write it as clear, well-ordered sentences. Do not translate word by word.",
+      "12. Copy model numbers, quantities, units, currencies, and prices exactly. Never convert currencies or units.",
+      "13. If the draft has several points (price, quantity, packing, delivery, payment), put each on its own short line.",
+      "",
+      "Trade terms to use consistently:",
+      "起订量=MOQ; 定金=deposit; 尾款=balance; 交期=lead time; 大货=bulk order; 样品/打样=sample; 箱规=carton size; 装箱数=pcs per carton; 毛重=gross weight; 唛头=shipping mark; 整柜=FCL; 拼柜=LCL; 装柜=container loading; 货代=freight forwarder; 出厂价=EXW price; 含税=tax included; 形式发票=proforma invoice (PI); 报价单=quotation; 现货=in stock; 订做/定制=custom-made (OEM/ODM).",
       "",
       "Style preference:",
       styleGuide
