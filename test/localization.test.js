@@ -74,7 +74,7 @@ test("options page is localized to Chinese", () => {
   assert.match(html, /测试 API/);
   assert.match(html, /检查 API Key、Base URL、模型名和响应速度/);
   assert.match(html, /隐私说明/);
-  assert.match(html, /快捷素材/);
+  assert.match(html, /常用话术/);
   assert.match(html, /常用话术/);
   assert.match(html, /图片组合/);
   assert.match(html, /文件组合/);
@@ -107,7 +107,7 @@ test("options page groups settings into a professional sidebar layout", () => {
   assert.match(html, /API 状态/);
   assert.match(html, /输入翻译/);
   assert.match(html, /消息翻译/);
-  assert.match(html, /快捷素材/);
+  assert.match(html, /常用话术/);
   assert.match(html, /高级维护/);
   assert.match(css, /\.settings-shell/);
   assert.match(css, /\.settings-sidebar/);
@@ -163,7 +163,7 @@ test("chat toolbar is a light pill with named buttons", () => {
   const contentScript = read("src/content/content-script.js");
   const css = read("src/content/content.css");
 
-  ["译成英文", "产品库", "话术素材", "翻译可见消息", "取消全部译文", "设置"].forEach((label) => assert.ok(contentScript.includes(label), label));
+  ["译成英文", "产品库", "话术", "翻译可见消息", "取消全部译文", "设置"].forEach((label) => assert.ok(contentScript.includes(label), label));
   assert.match(css, /#wgtt-material-dock\s*\{[^}]*width:\s*max-content[^}]*background:\s*#ffffff/);
   assert.match(css, /#wgtt-action-bar:not\(\[data-more="true"\]\) \.wgtt-more-menu\s*\{\s*display:\s*none/);
 });

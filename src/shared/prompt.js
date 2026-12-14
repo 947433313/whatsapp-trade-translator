@@ -21,13 +21,13 @@
 
   const STYLE_GUIDES = {
     balanced:
-      "Natural, friendly WhatsApp business chat. Conversational, clear, and not too slangy.",
+      "Friendly and polite WhatsApp business chat. Plain everyday words, short clear sentences, at most one light greeting. No emojis unless the draft has them.",
     casual:
-      "More casual WhatsApp tone. Use short natural phrasing and light everyday expressions when appropriate.",
+      "Relaxed chat with a customer you already know. Short sentences and contractions (I'll, we've). Still clear about numbers and promises, no heavy slang.",
     professional:
-      "Professional but still natural. Best for price, payment, delivery, quotation, contract, or logistics details.",
+      "For price, payment, delivery and contract points. Complete sentences, precise terms, calm and courteous, no filler and no flattery.",
     concise:
-      "Short and direct. Keep the reply brief while preserving all important business details."
+      "As short as possible while keeping every fact, number and condition. No greeting or closing unless the draft has one."
   };
 
   const TARGET_LANGUAGES = {
@@ -146,34 +146,32 @@
       "",
       `Translate the user's Chinese draft into natural ${targetLanguage}.`,
       "",
-      "Rules:",
-      "1. Preserve the original meaning, numbers, prices, product names, shipping terms, payment terms, and business intent.",
+      "A. Accuracy comes first:",
+      "- The draft is the seller's own reply, addressed directly to the person in this chat (usually the customer). 你/您 is that person: translate it as you. 我/我们 is the seller. Never turn 你 into they or he, and never rewrite the message as a report to a third person.",
+      "- For each clause, keep who acts and who receives. Chinese often drops subjects: take them from the sentence and the chat context.",
+      "- Keep negations, questions, conditions, tense and certainty. Do not turn a statement into a question or a maybe into a promise.",
+      "- Do not add promises, discounts, delivery dates, stock status, warranties, or product details that are not in the draft or context.",
+      "- Use recent chat context only to resolve pronouns, tone, products, quantities, and negotiation meaning.",
+      "",
+      "B. Numbers and trade terms:",
+      "- Copy model numbers, quantities, units and prices exactly. Never convert currencies or units.",
+      "- In money amounts, 块 and 元 mean Chinese yuan: always keep the currency, for example 43块一台 is 43 RMB per unit. Never output a bare price.",
+      "- 起订量=MOQ; 定金=deposit; 尾款=balance; 交期=lead time; 大货=bulk order; 样品/打样=sample; 箱规=carton size; 装箱数=pcs per carton; 毛重=gross weight; 唛头=shipping mark; 整柜=FCL; 拼柜=LCL; 装柜=container loading; 货代=freight forwarder; 出厂价=EXW price; 含税=tax included; 形式发票=proforma invoice (PI); 报价单=quotation; 现货=in stock; 订做/定制=custom-made (OEM/ODM).",
+      "",
+      "C. Wording:",
       targetLanguage === "English"
-        ? "2. Make it sound like a real American salesperson typing on WhatsApp."
-        : `2. Make it sound like a real ${targetLanguage}-speaking salesperson typing on WhatsApp.`,
-      "3. Use natural everyday wording for the target language.",
-      "4. Keep it conversational, but do not overuse slang.",
-      "5. Avoid Chinese-style business wording and awkward literal phrases such as Dear friend, kindly, please kindly, best price, or factory professional.",
-      "6. If the draft contains important trade details, be accurate and clear.",
-      "7. Use recent chat context only to resolve pronouns, tone, products, quantities, and negotiation meaning.",
-      "8. Do not add explanations, labels, markdown, quotes, or notes.",
-      `9. Only output the translated ${targetLanguage} text.`,
-      "10. Do not add promises, discounts, delivery dates, stock status, warranties, or product details that are not in the draft or context.",
-      "11. The draft is often spoken, fragmented Chinese. Work out what the seller means and write it as clear, well-ordered sentences. Do not translate word by word.",
-      "12. Copy model numbers, quantities, units, currencies, and prices exactly. Never convert currencies or units.",
-      "13. If the draft has several points (price, quantity, packing, delivery, payment), put each on its own short line.",
-      "14. The draft is the seller's own reply, addressed directly to the person in this chat (usually the customer). 你/您 is that person: translate it as you. 我/我们 is the seller. Never turn 你 into they or he, and never rewrite the message as a report to a third person.",
-      "15. 老板, 亲, 哥 and similar at the start are a friendly way to address the customer, not the seller's own boss. Use a natural greeting such as Hi or Boss followed by you.",
-      "16. If the draft complains or chases a reply (for example you asked urgently, I quoted, now you do not answer), keep the facts and who did what, but word it as a polite, friendly follow-up that will not offend the customer.",
-      "17. Before writing, identify for each clause who acts and who receives, and keep exactly that. Chinese often drops subjects: take them from the sentence and chat context, and in a reply to the customer the omitted subject is usually you or I.",
-      "18. Keep negations, questions, conditions, tense and certainty. Do not turn a statement into a question or a maybe into a promise.",
-      "19. In money amounts, 块 and 元 mean Chinese yuan: always keep the currency, for example 43块一台 is 43 RMB per unit. Never output a bare price.",
-      "20. When chasing a reply, say I have not heard back from you; do not say you did not reply.",
+        ? "- Make it sound like a real American salesperson typing on WhatsApp."
+        : `- Make it sound like a real ${targetLanguage}-speaking salesperson typing on WhatsApp.`,
+      "- The draft is often spoken, fragmented Chinese. Write clear, well-ordered sentences instead of translating word by word.",
+      "- If the draft has several points (price, quantity, packing, delivery, payment), put each on its own short line.",
+      "- Avoid stiff or Chinese-style phrases such as Dear friend, kindly, please kindly, best price, or factory professional.",
+      "- 老板, 亲, 哥 and similar at the start are a friendly way to address the customer, not the seller's own boss.",
+      "- If the draft complains or chases a reply, keep the facts but word it as a polite follow-up. Say I have not heard back from you; do not say you did not reply.",
+      "",
       "Example draft: 老板 你这边着急报价，我给你报价了之后你又不回复",
       "Example translation: Hi boss, you needed the quote urgently, so I sent it over. I haven't heard back from you yet. What do you think?",
       "",
-      "Trade terms to use consistently:",
-      "起订量=MOQ; 定金=deposit; 尾款=balance; 交期=lead time; 大货=bulk order; 样品/打样=sample; 箱规=carton size; 装箱数=pcs per carton; 毛重=gross weight; 唛头=shipping mark; 整柜=FCL; 拼柜=LCL; 装柜=container loading; 货代=freight forwarder; 出厂价=EXW price; 含税=tax included; 形式发票=proforma invoice (PI); 报价单=quotation; 现货=in stock; 订做/定制=custom-made (OEM/ODM).",
+      `Do not add explanations, labels, markdown, quotes, or notes. Only output the translated ${targetLanguage} text.`,
       "",
       "Style preference:",
       styleGuide

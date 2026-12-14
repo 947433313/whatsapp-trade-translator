@@ -533,7 +533,7 @@
   function buildToolbar(bar, dock) {
     if (document.getElementById("wgtt-more-button")) return;
     const trigger = dock.querySelector(".wgtt-material-trigger");
-    trigger.textContent = "话术素材";
+    trigger.textContent = "话术";
     const send = (type) => {
       try {
         chrome.runtime.sendMessage({ type });
@@ -823,7 +823,8 @@
   function renderMaterialPanel() {
     const panel = document.querySelector(`#${MATERIAL_DOCK_ID} .wgtt-material-panel`);
     if (!panel) return;
-    const activeTab = materialLibrary.lastTab || "phrases";
+    // 图片、文件与产品库重复，这里只保留话术（以前存的数据不删）
+    const activeTab = "phrases";
     const collections = getMaterialCollections();
     const items = collections[activeTab] || [];
 
@@ -832,15 +833,14 @@
     header.className = "wgtt-material-header";
     header.appendChild(createIcon());
     const title = document.createElement("strong");
-    title.textContent = "快捷素材";
+    title.textContent = "常用话术";
     header.appendChild(title);
     panel.appendChild(header);
-    panel.appendChild(createMaterialTabs(activeTab));
 
     const search = document.createElement("input");
     search.className = "wgtt-material-search";
     search.type = "search";
-    search.placeholder = "搜索素材";
+    search.placeholder = "搜索话术";
     panel.appendChild(search);
 
     const list = document.createElement("div");
@@ -853,7 +853,7 @@
       if (!filtered.length) {
         const empty = document.createElement("div");
         empty.className = "wgtt-material-empty";
-        empty.textContent = "没有可用素材，请到扩展设置页添加。";
+        empty.textContent = "还没有话术，请到扩展设置页添加。";
         list.appendChild(empty);
         return;
       }
@@ -869,7 +869,7 @@
 
       const label = document.createElement("div");
       label.className = "wgtt-material-list-label";
-      label.textContent = common.length ? "全部素材" : "可用素材";
+      label.textContent = common.length ? "全部话术" : "可用话术";
       list.appendChild(label);
       filtered.forEach((item) => list.appendChild(createMaterialItem(item, activeTab)));
     };

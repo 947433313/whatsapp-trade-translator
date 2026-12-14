@@ -22,7 +22,7 @@
             <button type="button" class="nav-item is-active" data-section-target="quick-start">快速开始</button>
             <button type="button" class="nav-item" data-section-target="api">API 连接</button>
             <button type="button" class="nav-item" data-section-target="draft">输入翻译</button>
-            <button type="button" class="nav-item" data-section-target="materials">快捷素材</button>
+            <button type="button" class="nav-item" data-section-target="materials">常用话术</button>
             <details class="nav-more">
               <summary class="nav-item">更多设置 ▾</summary>
               <button type="button" class="nav-item" data-section-target="messages">消息翻译</button>
@@ -190,10 +190,10 @@
                   <small>影响中文草稿转外语的表达方式。</small>
                 </span>
                 <select id="style">
-                  <option value="balanced">平衡：自然外贸聊天</option>
-                  <option value="casual">口语：更像 WhatsApp 私聊</option>
-                  <option value="professional">专业：报价、付款、交期</option>
-                  <option value="concise">简洁：短句直接表达</option>
+                  <option value="balanced">平衡：自然、礼貌，日常用这个</option>
+                  <option value="casual">口语：熟客闲聊，短句随意</option>
+                  <option value="professional">专业：报价、付款、交期，严谨清楚</option>
+                  <option value="concise">简洁：能短则短，信息不丢</option>
                 </select>
               </label>
 
@@ -311,8 +311,8 @@
             <div class="panel-heading">
               <div>
                 <p class="section-kicker">Materials</p>
-                <h3>快捷素材</h3>
-                <p>管理 WhatsApp 页面横条里的常用话术、图片组合和文件组合。点击素材只会插入或添加到预览，不会自动发送。</p>
+                <h3>常用话术</h3>
+                <p>管理聊天工具栏里的常用话术。点击只会插入输入框，不会自动发送。产品图片请用「产品库」。</p>
               </div>
             </div>
 
@@ -328,7 +328,7 @@
                   </div>
                 </article>
 
-                <article class="material-editor">
+                <article class="material-editor" hidden>
                   <h4>图片组合</h4>
                   <div class="mini-form">
                     <input id="imageGroupTitle" type="text" placeholder="组合名称，例如：LY-F03 图片">
@@ -338,7 +338,7 @@
                   </div>
                 </article>
 
-                <article class="material-editor">
+                <article class="material-editor" hidden>
                   <h4>文件组合</h4>
                   <div class="mini-form">
                     <input id="fileGroupTitle" type="text" placeholder="组合名称，例如：报价单 + 规格书">
@@ -354,11 +354,11 @@
                   <h4>话术列表</h4>
                   <div id="phraseList" class="material-list"></div>
                 </article>
-                <article class="material-list-card">
+                <article class="material-list-card" hidden>
                   <h4>图片组列表</h4>
                   <div id="imageGroupList" class="material-list"></div>
                 </article>
-                <article class="material-list-card">
+                <article class="material-list-card" hidden>
                   <h4>文件组列表</h4>
                   <div id="fileGroupList" class="material-list"></div>
                 </article>
