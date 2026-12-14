@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>产品库</title>
+  <style>
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    .head { display:flex; gap:6px; padding:10px; border-bottom:1px solid #e2e8f0; }
+    input[type=search] { flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; }
+    button { cursor:pointer; border:1px solid #cbd5e1; background:#fff; border-radius:6px; padding:5px 9px; font-size:12px; color:#0f172a; }
+    button.go { background:#0f766e; border-color:#0f766e; color:#fff; }
+    .status { padding:6px 10px; font-size:12px; color:#475569; min-height:26px; }
+    .status.error { color:#b91c1c; }
+    .list { flex:1; overflow:auto; padding:0 10px 10px; }
+    .card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:9px; margin-bottom:8px; font-size:12px; }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+    .spec { white-space:pre-wrap; color:#64748b; max-height:64px; overflow:auto; margin-top:4px; }
+    .pic { position:relative; width:56px; height:56px; }
+    .pic img { width:100%; height:100%; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0; }
+    .pic input { position:absolute; left:2px; top:2px; margin:0; }
+    .warn { color:#b91c1c; font-weight:600; }
+  
+    html, body { height:100%; margin:0; }
+    body { display:flex; flex-direction:column; background:#f8fafc; color:#0f172a; }
+  </style>
+</head>
+<body>
+  <div class="head"><input type="search" placeholder="搜型号 / 规格"></div>
+  <div class="status"></div>
+  <div class="list"></div>
+  <script src="panel.js"></script>
+</body>
+</html>

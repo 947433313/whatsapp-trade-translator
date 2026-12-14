@@ -14,6 +14,8 @@ const requiredFiles = [
   "src/content/content.css",
   "src/content/product-panel.js",
   "src/shared/catalog.js",
+  "sidepanel/panel.html",
+  "sidepanel/panel.js",
   "src/background/catalog-bridge.js",
   "options/options.html",
   "options/options.js",

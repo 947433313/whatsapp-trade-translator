@@ -1,0 +1,134 @@
+// 浏览器侧边栏里的产品库：搜型号、发图片、插入规格。发送永远由人按
+(function () {
+  const input = document.querySelector("input[type=search]");
+  const list = document.querySelector(".list");
+  const statusEl = document.querySelector(".status");
+
+  // 交给当前的 WhatsApp 标签页去放进聊天框
+  async function toChat(message) {
+    const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
+    const current = await chrome.windows.getCurrent();
+    const tab = tabs.find(t => t.active && t.windowId === current.id) || tabs.find(t => t.active) || tabs[0];
+    if (!tab) throw new Error("没有打开 WhatsApp 网页");
+    let res;
+    try {
+      res = await chrome.tabs.sendMessage(tab.id, message);
+    } catch (e) {
+      throw new Error("连不上 WhatsApp 页面，请刷新它再试");
+    }
+    if (!res?.ok) throw new Error(res?.error || "没有放进去，请看聊天框旁的提示");
+  }
+
+  function status(text, isError) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle("error", Boolean(isError));
+  }
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  async function ask(message) {
+    try {
+      const res = await chrome.runtime.sendMessage(message);
+      if (!res?.ok) throw new Error(res?.error || "扩展没有响应");
+      return res;
+    } catch (error) {
+      throw new Error(/context invalidated/i.test(error.message) ? "扩展刚更新过，请刷新 WhatsApp 页面" : error.message);
+    }
+  }
+
+  function card(p) {
+    const box = el("div", "card");
+    const title = el("div", "row");
+    title.style.marginTop = "0";
+    title.append(el("b", "", p.model), el("span", "", p.category),
+      p.price ? el("span", "", `卖价 ${p.price}`) : el("span", "warn", "缺价格"),
+      el("span", "", p.pcsPerCtn ? `${p.pcsPerCtn}/箱` : ""));
+    box.append(title, el("div", "spec", p.spec));
+
+    const pics = el("div", "row");
+    const checks = p.images.map((image, i) => {
+      const label = el("label", "pic");
+      const img = el("img");
+      img.src = image.thumb || p.cover;
+      img.alt = image.name;
+      img.title = image.hasFile ? image.name : `${image.name}（缺原图）`;
+      if (!image.hasFile) label.style.opacity = "0.45";
+      const check = el("input");
+      check.type = "checkbox";
+      check.value = image.id;
+      check.checked = p.images.some(x => x.main) ? image.main : i === 0;
+      label.append(img, check);
+      pics.append(label);
+      return check;
+    });
+    if (!p.images.length && p.cover) {
+      const label = el("span", "pic");
+      const img = el("img");
+      img.src = p.cover;
+      label.append(img);
+      pics.append(label);
+    }
+    box.append(pics);
+    if (p.images.some(x => !x.hasFile)) {
+      box.append(el("div", "warn", p.cover ? "浅色图片缺原图，只能发单据主图（清晰度较低）" : "缺原图，请在工作台重新拖入"));
+    }
+
+    const buttons = el("div", "row");
+    const send = el("button", "go", "发图片");
+    send.type = "button";
+    send.disabled = !p.images.length && !p.cover;
+    send.addEventListener("click", async () => {
+      const mediaIds = checks.filter(c => c.checked).map(c => c.value);
+      if (checks.length && !mediaIds.length) { status("请先勾选图片", true); return; }
+      send.disabled = true;
+      try {
+        const res = await ask({ type: "CATALOG_FILES", productId: p.id, mediaIds });
+        if (!res.files.length) throw new Error("这款产品没有可发的图片，请在工作台重新拖入原图");
+        await toChat({ type: "WB_ATTACH", files: res.files });
+        status(res.lowRes ? "缺原图，放进预览的是单据主图，请检查后再发" : "图片已放进预览，请检查后自己点发送", res.lowRes);
+      } catch (error) {
+        status(error.message, true);
+      } finally {
+        send.disabled = false;
+      }
+    });
+    const spec = el("button", "", "插入规格");
+    spec.type = "button";
+    spec.addEventListener("click", async () => {
+      try {
+        await toChat({ type: "WB_INSERT", text: p.spec });
+        status("规格已填进输入框，发送前请检查");
+      } catch (error) {
+        status(error.message, true);
+      }
+    });
+    const copy = el("button", "", "复制规格");
+    copy.type = "button";
+    copy.addEventListener("click", () => navigator.clipboard.writeText(p.spec).then(() => status("已复制"), () => status("复制失败", true)));
+    buttons.append(send, spec, copy);
+    box.append(buttons);
+    return box;
+  }
+
+  let ticket = 0;
+  async function search() {
+    const mine = ++ticket;
+    try {
+      const res = await ask({ type: "CATALOG_SEARCH", query: input.value });
+      if (mine !== ticket) return;
+      list.replaceChildren(...res.products.map(card));
+      status(!res.total ? "产品库还是空的，点浏览器右上角扩展图标打开工作台录入"
+        : res.products.length ? "" : "没有找到");
+    } catch (error) {
+      if (mine === ticket) status(error.message, true);
+    }
+  }
+
+  let timer = 0;
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 200); });
+  window.addEventListener("focus", search);
+  search();
+})();

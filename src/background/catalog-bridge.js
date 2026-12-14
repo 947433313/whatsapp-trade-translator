@@ -19,14 +19,25 @@
   const images = p => (p.media || []).filter(m => m.kind === "image");
   const fileKey = m => String(m.relPath || "").replace(/\\/g, "/").toLowerCase();
 
+  async function storedKeys() {
+    const db = await request(indexedDB.open("TradeWorkbenchDB"));
+    try {
+      if (!db.objectStoreNames.contains("files")) return new Set();
+      return new Set(await request(db.transaction("files", "readonly").objectStore("files").getAllKeys()));
+    } finally {
+      db.close();
+    }
+  }
+
   async function search(query) {
     const all = (await readStore("products")).filter(p => p.model);
+    const stored = await storedKeys();
     return {
       total: all.length,
       products: WorkbenchCatalog.searchCatalog(all, query).map(p => ({
         id: p.id, model: p.model, category: p.category || "", price: p.price || "",
         pcsPerCtn: p.pcsPerCtn || "", unit: p.unit || "PCS", spec: WorkbenchCatalog.specText(p),
-        images: images(p).map(m => ({ id: m.id, name: m.fileName, thumb: m.thumb || "", main: m.role === "main" })),
+        images: images(p).map(m => ({ id: m.id, name: m.fileName, thumb: m.thumb || "", main: m.role === "main", hasFile: stored.has(fileKey(m)) })),
         cover: p.img || ""
       }))
     };
@@ -53,16 +64,27 @@
       out.push({ name: record.name, mimeType: record.blob.type || "image/jpeg", dataUrl: toDataUrl(record.blob, await record.blob.arrayBuffer()) });
     }
     // 没有原图的老产品，退回用单据主图
-    if (!mediaIds.length && /^data:image\//.test(product.img || "")) {
+    let lowRes = false;
+    if (!out.length && /^data:image\//.test(product.img || "")) {
+      lowRes = missing.length > 0;
       out.push({ name: `${product.model.replace(/[^\w-]+/g, "_")}.jpg`, mimeType: "image/jpeg", dataUrl: product.img });
     }
-    return { files: out, missing };
+    return { files: out, missing, lowRes };
   }
+
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    // 打开侧边栏必须紧跟用户点击，不能先做任何异步操作
+    if (message?.type === "OPEN_PRODUCT_PANEL" && sender.tab?.id && sender.url?.startsWith("https://web.whatsapp.com/")) {
+      chrome.sidePanel?.open({ tabId: sender.tab.id }).catch(error => console.warn("打开侧边栏失败", error.message));
+    }
+    return false;
+  });
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || (message.type !== "CATALOG_SEARCH" && message.type !== "CATALOG_FILES")) return false;
-    if (!sender.url?.startsWith("https://web.whatsapp.com/")) {
-      sendResponse({ ok: false, error: "只能在 WhatsApp 页面使用" });
+    // 只接受扩展自己的页面（侧边栏）
+    if (!sender.url?.startsWith(chrome.runtime.getURL(""))) {
+      sendResponse({ ok: false, error: "只能在扩展内使用" });
       return false;
     }
     const job = message.type === "CATALOG_SEARCH" ? search(message.query) : files(message.productId, message.mediaIds || []);

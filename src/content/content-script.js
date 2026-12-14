@@ -453,12 +453,13 @@
     }
     const current = dom.readEditorText(editor);
     const next = current ? `${current}\n${text}` : text;
-    dom.replaceEditorText(editor, next).then((replaced) => {
+    return dom.replaceEditorText(editor, next).then((replaced) => {
       setStatus(replaced ? "已插入，发送前请确认。" : "话术插入失败。", !replaced);
       if (replaced) {
         const dock = document.getElementById(MATERIAL_DOCK_ID);
         if (dock) dock.dataset.open = "false";
       }
+      return replaced;
     });
   }
 
