@@ -181,7 +181,7 @@ function sniffExt(bytes) {
     const foldered = media.filter(x => x.path.includes("/"));
     if (!media.length) {
       alert("没能导入。请把这个窗口截图发给开发者：\n\n" + (failed.slice(0, 8).join("\n") || `收到 ${entries.length} 项，里面没有任何文件`) +
-        "\n\n可以先这样做：在微信里右键图片「另存为」到文件夹，再从文件夹拖进来。");
+        "\n\n可以改用复制粘贴：在微信里右键图片选「复制」，回到「产品与素材库」按 ⌘V。");
       return;
     }
     if (failed.length) showToast(`有 ${failed.length} 个文件读不出或不是图片视频，已跳过`);
@@ -205,6 +205,19 @@ function sniffExt(bytes) {
     if (!entries.length && !plainFiles.length) return;
     e.preventDefault();
     handleDrop(entries, plainFiles).catch(err => showToast("导入失败：" + (err.message || err)));
+  });
+
+  /* ---- 复制图片后直接粘贴（微信拖不进来时用这个） ---- */
+  document.addEventListener("paste", async e => {
+    // 产品编辑页、工厂素材页已有自己的粘贴处理，会先调用 preventDefault
+    if (currentView !== "catalog" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+    const pasted = extractMediaFilesFromClipboardEvent(e.clipboardData, "paste");
+    if (!pasted.length) return;
+    e.preventDefault();
+    const files = await readIntoMemory(pasted);
+    if (!files.length) return;
+    const model = (prompt(`粘贴了 ${files.length} 个文件，属于哪个型号？`) || "").trim();
+    if (model) await addFilesToModel(files, model);
   });
 
   /* ---- 从 Excel 粘贴 ---- */
