@@ -35,7 +35,8 @@
         "src/content/dom.js",
         "src/content/dom-scheduler.js",
         "src/content/space-trigger.js",
-        "src/content/content-script.js"
+        "src/content/content-script.js",
+        "src/content/product-panel.js"
       ],
       "css": [
         "src/content/content.css"

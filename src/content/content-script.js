@@ -454,7 +454,7 @@
     const current = dom.readEditorText(editor);
     const next = current ? `${current}\n${text}` : text;
     dom.replaceEditorText(editor, next).then((replaced) => {
-      setStatus(replaced ? "已插入常用话术，发送前请确认。" : "话术插入失败。", !replaced);
+      setStatus(replaced ? "已插入，发送前请确认。" : "话术插入失败。", !replaced);
       if (replaced) {
         const dock = document.getElementById(MATERIAL_DOCK_ID);
         if (dock) dock.dataset.open = "false";
@@ -887,6 +887,12 @@
     : { schedule: placeButton, flush: placeButton };
   const observer = new MutationObserver(buttonScheduler.schedule);
   observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  // 产品面板（product-panel.js）复用这里的插入与附件通道
+  globalThis.WhatsAppTranslatorActions = {
+    hasEditor: () => Boolean(getEditor()),
+    insertText: appendTextToEditor,
+    attachFiles: attachFilesToWhatsApp
+  };
   refreshSettings();
   loadMaterialLibrary().then(renderMaterialPanel).catch(() => {});
   buttonScheduler.flush();

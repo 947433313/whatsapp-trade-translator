@@ -1,6 +1,8 @@
 importScripts(
   "/src/shared/prompt.js",
   "/src/shared/response-parser.js",
+  "/src/shared/catalog.js",
+  "/src/background/catalog-bridge.js",
   "/src/background/attachment-bridge.js"
 );
 
