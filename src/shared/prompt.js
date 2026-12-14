@@ -189,7 +189,7 @@
       "B. Numbers and trade terms:",
       "- Copy model numbers, quantities, units and prices exactly. Never convert currencies or units.",
       "- In money amounts, 块 and 元 mean Chinese yuan: always keep the currency, for example 43块一台 is 43 RMB per unit. Never output a bare price.",
-      "- 起订量=MOQ; 定金=deposit; 尾款=balance; 交期=lead time; 大货=bulk order; 样品/打样=sample; 箱规=carton size; 装箱数=pcs per carton; 毛重=gross weight; 唛头=shipping mark; 整柜=FCL; 拼柜=LCL; 装柜=container loading; 货代=freight forwarder; 出厂价=EXW price; 含税=tax included; 形式发票=proforma invoice (PI); 报价单=quotation; 现货=in stock; 订做/定制=custom-made (OEM/ODM).",
+      "- 起订量=MOQ; 讲价/砍价/压价=push the price down (never just push the price); 定金=deposit; 尾款=balance; 交期=lead time; 大货=bulk order; 样品/打样=sample; 箱规=carton size; 装箱数=pcs per carton; 毛重=gross weight; 唛头=shipping mark; 整柜=FCL; 拼柜=LCL; 装柜=container loading; 货代=freight forwarder; 出厂价=EXW price; 含税=tax included; 形式发票=proforma invoice (PI); 报价单=quotation; 现货=in stock; 订做/定制=custom-made (OEM/ODM).",
       "",
       "C. Wording:",
       targetLanguage === "English"
