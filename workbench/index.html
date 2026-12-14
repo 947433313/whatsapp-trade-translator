@@ -1,0 +1,4991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PI</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 11mm 13mm;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --navy: #162E52;
+    --navy-light: #234374;
+    --gold: #C29648;
+    --gold-soft: #FBF7EE;
+    --ink: #1E293B;
+    --slate: #334155;
+    --muted: #64748B;
+    --border: #CBD5E1;
+    --soft-bg: #F1F5F9;
+    --zebra: #F8FAFC;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", sans-serif;
+    background: #DCE4EE;
+    color: var(--slate);
+    padding: 116px 16px 40px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ===== Top Floating Toolbar + Quick Config Bar (Screen Only) ===== */
+  .top-fixed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
+  }
+  .toolbar {
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .toolbar-title {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+  }
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  @media (max-width: 1180px) {
+    .toolbar,
+    .toolbar-left,
+    .toolbar-actions {
+      flex-wrap: wrap;
+    }
+  }
+  .config-bar {
+    background: #1E293B;
+    color: #E2E8F0;
+    padding: 5px 10px;
+    border-top: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .cfg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .cfg-label {
+    color: #94A3B8;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cfg-select,
+  .cfg-input {
+    background: #0F172A;
+    color: #F8FAFC;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    padding: 3px 5px;
+    font-size: 11px;
+    font-weight: 600;
+    outline: none;
+  }
+  .cfg-select:focus,
+  .cfg-input:focus {
+    border-color: #3B82F6;
+  }
+  .cfg-input {
+    width: 128px;
+  }
+  .cfg-select-pay {
+    max-width: 132px;
+  }
+  .cfg-fx-btn {
+    background: #0F172A;
+    color: #FCD34D;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 10.8px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .cfg-fx-btn:hover {
+    background: #334155;
+    border-color: #94A3B8;
+  }
+
+  .btn {
+    border: 1px solid #334155;
+    background: #1E293B;
+    color: #F8FAFC;
+    padding: 4px 6.5px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: #334155;
+    border-color: #475569;
+  }
+  .btn-catalog {
+    background: #B45309;
+    border-color: #D97706;
+    color: #FFFFFF;
+  }
+  .btn-catalog:hover {
+    background: #92400E;
+  }
+  .btn-accent {
+    background: #0F766E;
+    border-color: #0F766E;
+    color: #FFFFFF;
+  }
+  .btn-accent:hover {
+    background: #115E59;
+  }
+  .btn-danger {
+    background: #7F1D1D;
+    border-color: #991B1B;
+    color: #FEE2E2;
+  }
+  .btn-danger:hover {
+    background: #991B1B;
+  }
+  .btn-primary {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+  }
+  .btn-primary:hover {
+    background: #1D4ED8;
+  }
+  .btn-ai {
+    background: linear-gradient(135deg, #6366F1, #4F46E5);
+    border-color: #6366F1;
+    color: #FFFFFF;
+  }
+  .btn-ai:hover {
+    background: linear-gradient(135deg, #4F46E5, #4338CA);
+    border-color: #4F46E5;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .select-template {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 4px 5px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    max-width: 112px;
+  }
+  .tpl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px 4px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 300;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 92vw;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  .toast-action {
+    border: 1px solid #3B82F6;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .toast-action:hover {
+    background: #1D4ED8;
+  }
+
+  /* ===== Top View Switcher Capsule ===== */
+  .view-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 2.5px;
+    gap: 3px;
+  }
+  .view-tab {
+    border: none;
+    background: transparent;
+    color: #94A3B8;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 7.5px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .view-tab:hover {
+    color: #F8FAFC;
+  }
+  .view-tab.active {
+    background: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.4);
+  }
+
+  /* View Mode Visibility */
+  body.view-catalog,
+  body.view-customer {
+    padding: 62px 16px 14px;
+    overflow: hidden;
+  }
+  body.view-catalog .config-bar,
+  body.view-catalog .sheet,
+  body.view-catalog .profit-panel,
+  body.view-catalog .print-tip,
+  body.view-catalog .customer-workspace,
+  body.view-customer .config-bar,
+  body.view-customer .sheet,
+  body.view-customer .profit-panel,
+  body.view-customer .print-tip,
+  body.view-customer .catalog-workspace {
+    display: none !important;
+  }
+  body.view-catalog .catalog-workspace,
+  body.view-customer .customer-workspace {
+    display: flex;
+  }
+
+  /* ===== Fullscreen Two-Pane Catalog & Media Workspace (Screen Only) ===== */
+  .catalog-workspace,
+  .customer-workspace {
+    display: none;
+    max-width: 1360px;
+    margin: 0 auto;
+    height: calc(100vh - 76px);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .cw-sidebar {
+    width: 310px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cw-side-top {
+    padding: 12px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cw-side-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .cw-side-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .cw-factory-entry-wrap {
+    padding: 8px 10px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+    flex-shrink: 0;
+  }
+  .cw-factory-entry {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 100%);
+    cursor: pointer;
+    transition: all 0.14s;
+    user-select: none;
+  }
+  .cw-factory-entry:hover {
+    border-color: #3B82F6;
+    background: #F8FAFC;
+  }
+  .cw-factory-entry.active {
+    border-color: #2563EB;
+    background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+  }
+  .cw-factory-entry-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    background: #162E52;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+  .cw-factory-entry-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cw-factory-entry-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-factory-entry-sub {
+    font-size: 10px;
+    color: #64748B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-factory-entry-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    color: #334155;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cw-factory-entry.active .cw-factory-entry-badge {
+    background: #1D4ED8;
+    color: #FFFFFF;
+  }
+  .cw-cat-tabs,
+  .drawer-cat-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px 12px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  .cat-pill {
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+  .cat-pill:hover {
+    border-color: #94A3B8;
+    color: #0F172A;
+  }
+  .cat-pill.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #FFFFFF;
+  }
+  .cw-prod-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cw-list-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .cw-list-item:hover {
+    border-color: #94A3B8;
+    background: #F8FAFC;
+  }
+  .cw-list-item.active {
+    border-color: #2563EB;
+    background: #EFF6FF;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+  }
+  .cw-item-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    font-size: 10px;
+    color: #94A3B8;
+  }
+  .cw-item-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .thumb-media-count {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #FFFFFF;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 1px 4px;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .cw-item-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cw-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .cw-item-model {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-cat-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cw-item-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .cw-item-price {
+    font-weight: 700;
+    color: #0F766E;
+  }
+  .cw-item-margin {
+    font-weight: 600;
+    color: #64748B;
+  }
+
+  /* Right Pane */
+  .cw-main {
+    flex: 1;
+    min-width: 0;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cw-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+  }
+  .cw-empty-card {
+    max-width: 540px;
+    width: 100%;
+    text-align: center;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 32px 26px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  }
+  .cw-empty-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+  }
+  .cw-empty-card h3 {
+    font-size: 17px;
+    color: var(--navy);
+    margin-bottom: 8px;
+  }
+  .cw-empty-card p {
+    font-size: 12.5px;
+    color: #64748B;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+  .cw-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .cw-editor {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+  }
+  .cw-editor.show {
+    display: flex;
+  }
+  .cw-factory-pane {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+  }
+  .cw-factory-pane.show {
+    display: flex;
+  }
+  .cw-path-badge {
+    font-size: 11px;
+    font-weight: 600;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: #E2E8F0;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+    white-space: nowrap;
+  }
+  .cw-factory-filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .cw-video-only-btn {
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+  .cw-video-only-btn:hover {
+    border-color: #94A3B8;
+    color: #0F172A;
+  }
+  .cw-video-only-btn.active {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+    color: #FFFFFF;
+  }
+  .cw-factory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 12px;
+  }
+  .cw-scene-select {
+    width: 100%;
+    padding: 3px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    background: #F8FAFC;
+    color: #1E293B;
+    cursor: pointer;
+  }
+  .cw-role-badge.scene-workshop { background: rgba(37, 99, 235, 0.88); }
+  .cw-role-badge.scene-warehouse { background: rgba(13, 148, 136, 0.88); }
+  .cw-role-badge.scene-qc { background: rgba(124, 58, 237, 0.88); }
+  .cw-role-badge.scene-loading { background: rgba(217, 119, 6, 0.90); }
+  .cw-role-badge.scene-cert { background: rgba(22, 163, 74, 0.90); }
+  .cw-role-badge.scene-other { background: rgba(71, 85, 105, 0.88); }
+  .cw-editor-head {
+    padding: 11px 18px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .cw-editor-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .cw-editor-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .cw-editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .cw-editor-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Unified Media Wall */
+  .cw-section-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .cw-media-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .cw-media-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .cw-section-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .cw-media-filters {
+    display: inline-flex;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .cw-filter-btn {
+    border: none;
+    background: transparent;
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3.5px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .cw-filter-btn.active {
+    background: #FFFFFF;
+    color: var(--navy);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  }
+  .cw-media-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .cw-media-drop {
+    border: 1.5px dashed #94A3B8;
+    border-radius: 8px;
+    padding: 9px 12px;
+    text-align: center;
+    font-size: 11.5px;
+    color: #64748B;
+    background: #F8FAFC;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    margin-bottom: 10px;
+  }
+  .cw-media-drop:hover,
+  .cw-media-drop.drag-over {
+    border-color: #2563EB;
+    background: #EFF6FF;
+    color: #1D4ED8;
+  }
+  .cw-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .cw-media-card {
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .cw-media-card:hover {
+    border-color: #94A3B8;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+  .cw-media-card.is-main {
+    border-color: #D97706;
+    box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.35);
+  }
+  .cw-media-thumb-box {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #F1F5F9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    color: #94A3B8;
+    font-size: 12px;
+  }
+  .cw-media-thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cw-role-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.72);
+    color: #FFFFFF;
+    pointer-events: none;
+  }
+  .cw-role-badge.main-badge {
+    background: linear-gradient(135deg, #D97706, #B45309);
+    color: #FFFBEB;
+    box-shadow: 0 2px 6px rgba(180, 83, 9, 0.45);
+  }
+  .cw-role-badge.pkg-badge {
+    background: rgba(15, 118, 110, 0.88);
+  }
+  .cw-role-badge.vid-badge {
+    background: rgba(37, 99, 235, 0.88);
+  }
+  .cw-play-overlay {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.68);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    padding-left: 2px;
+    pointer-events: none;
+  }
+  .cw-duration-badge {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #FFFFFF;
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .cw-pending-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: #FEF3C7;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .cw-media-card-foot {
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    border-top: 1px solid #F1F5F9;
+  }
+  .cw-media-fname {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1E293B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-media-card-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .cw-media-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #94A3B8;
+    font-size: 12px;
+    padding: 20px 10px;
+  }
+
+  /* Wide Form Grids inside Right Pane */
+  .cw-form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .cw-span-3 {
+    grid-column: span 3;
+  }
+  .cw-field-gap {
+    margin-top: 12px;
+  }
+
+  /* Quick Drawer Enhancements */
+  .drawer-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .drawer-btn-manage {
+    border: 1px solid #334155;
+    background: #1E293B;
+    color: #E2E8F0;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .drawer-btn-manage:hover {
+    background: #334155;
+    color: #FFFFFF;
+  }
+  .drawer-thumb-clickable {
+    cursor: pointer;
+  }
+  .drawer-thumb-clickable:hover {
+    border-color: #2563EB;
+  }
+
+  @media (max-width: 960px) {
+    body.view-catalog,
+    body.view-customer {
+      overflow: auto;
+    }
+    .catalog-workspace,
+    .customer-workspace {
+      flex-direction: column;
+      height: auto;
+    }
+    .cw-sidebar {
+      width: 100%;
+      max-height: 360px;
+    }
+    .cw-form-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cw-span-3 {
+      grid-column: span 2;
+    }
+  }
+  @media (max-width: 600px) {
+    .cw-form-grid-3 {
+      grid-template-columns: 1fr;
+    }
+    .cw-span-3 {
+      grid-column: span 1;
+    }
+  }
+
+  /* ===== Product Catalog Side Drawer (Screen Only) ===== */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 210;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 480px;
+    max-width: 96vw;
+    background: #F8FAFC;
+    z-index: 220;
+    box-shadow: -8px 0 30px rgba(15, 23, 42, 0.25);
+    transform: translateX(100%);
+    transition: transform 0.24s ease;
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.open {
+    transform: translateX(0);
+  }
+  .drawer-head {
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-head h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+  .drawer-close {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .drawer-close:hover { color: #FFFFFF; }
+  .drawer-bar {
+    padding: 10px 14px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    gap: 8px;
+  }
+  .drawer-search {
+    flex: 1;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    outline: none;
+  }
+  .drawer-search:focus { border-color: #2563EB; }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+  }
+
+  /* Product Form inside Drawer */
+  .prod-form {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .prod-form.show { display: block; }
+  .prod-form-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .form-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    min-width: 0;
+  }
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 92px;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .form-field {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .form-field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    padding: 5px 7px;
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    background: #FFFFFF;
+  }
+  .form-field input:focus,
+  .form-field select:focus,
+  .form-field textarea:focus {
+    border-color: #2563EB;
+  }
+  .form-img-box {
+    width: 76px;
+    height: 76px;
+    border: 1.5px dashed #CBD5E1;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    color: #94A3B8;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #F8FAFC;
+  }
+  .form-img-box:hover { border-color: #2563EB; color: #2563EB; }
+  .form-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  /* Components / BOM / Add-ons inside product form */
+  .comp-section {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  .comp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .comp-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .comp-row:last-child { margin-bottom: 0; }
+  .comp-row select,
+  .comp-row input {
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    padding: 4px 5px;
+    font-size: 11px;
+    outline: none;
+    background: #FFFFFF;
+  }
+  .comp-row select { width: 64px; flex-shrink: 0; }
+  .comp-row .c-name { flex: 1.4; min-width: 110px; }
+  .comp-row .c-cn { width: 132px; flex-shrink: 0; background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
+  .comp-row .c-cost { width: 62px; text-align: right; }
+  .comp-row .c-sell { width: 62px; text-align: right; }
+  .comp-row .c-sell:disabled { background: #F1F5F9; color: #94A3B8; }
+  .comp-del {
+    width: 20px;
+    height: 22px;
+    border: 1px solid #FECACA;
+    background: #FEF2F2;
+    color: #DC2626;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .cost-summary {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 11px;
+    color: #1E3A8A;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .cost-summary b { font-weight: 800; }
+
+  /* Add-on checkboxes on Product Card */
+  .addon-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 5px 0 7px;
+  }
+  .addon-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    padding: 2.5px 7px;
+    border-radius: 5px;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+  }
+  .addon-qty-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 3px;
+    background: #FFFFFF;
+    border: 1px solid #99F6E4;
+    border-radius: 4px;
+    padding: 0 2px;
+  }
+  .addon-qty-btn {
+    border: none;
+    background: transparent;
+    color: #0F766E;
+    font-weight: 800;
+    font-size: 11px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    text-align: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .addon-qty-btn:hover { background: #CCFBF1; border-radius: 3px; }
+  .addon-qty-val {
+    min-width: 14px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 10.5px;
+    color: #0F172A;
+  }
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.12s;
+  }
+  .addon-chip input { margin: 0; cursor: pointer; }
+  .addon-chip.checked {
+    background: #ECFDF5;
+    border-color: #10B981;
+    color: #065F46;
+    font-weight: 600;
+  }
+  .prod-profit-bar {
+    font-size: 10.5px;
+    color: #475569;
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: 4px;
+    padding: 3px 6px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .profit-pos { color: #059669; font-weight: 700; }
+  .profit-neg { color: #DC2626; font-weight: 700; }
+
+  /* Internal Profit Bar below A4 Sheet (Screen Only - NEVER printed) */
+  .profit-panel {
+    max-width: 210mm;
+    margin: 12px auto 0;
+    background: #0F172A;
+    color: #E2E8F0;
+    border-radius: 6px;
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  }
+  .profit-badge {
+    font-size: 10.5px;
+    background: #334155;
+    color: #FCD34D;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .profit-metrics {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .profit-metrics b { color: #FFFFFF; font-size: 13px; }
+  .profit-metrics .pm-good { color: #34D399; }
+  .profit-metrics .pm-bad { color: #F87171; }
+
+  /* Product Cards */
+  .prod-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 9px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .prod-card:hover {
+    border-color: #94A3B8;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  .prod-thumb {
+    width: 60px;
+    height: 60px;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    color: #94A3B8;
+    font-size: 10px;
+  }
+  .prod-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .prod-info { flex: 1; min-width: 0; }
+  .prod-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .prod-model {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .prod-price {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F766E;
+  }
+  .prod-desc {
+    font-size: 11px;
+    color: #475569;
+    margin: 3px 0 5px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-line;
+  }
+  .prod-meta {
+    font-size: 10.5px;
+    color: #64748B;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .prod-tag {
+    background: #F1F5F9;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .prod-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .pbtn {
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pbtn:hover { background: #F1F5F9; }
+  .pbtn-add {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+  }
+  .pbtn-add:hover { background: #1D4ED8; }
+  .pbtn-del {
+    color: #DC2626;
+    border-color: #FECACA;
+    background: #FEF2F2;
+  }
+  .pbtn-del:hover { background: #DC2626; color: #FFFFFF; }
+  .drawer-empty {
+    text-align: center;
+    color: #64748B;
+    padding: 36px 16px;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+  .drawer-bar-sub {
+    padding: 7px 14px;
+    background: #F1F5F9;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: #475569;
+  }
+  .btn-scan {
+    background: #0F766E;
+    border-color: #0F766E;
+    color: #FFFFFF;
+    white-space: nowrap;
+  }
+  .btn-scan:hover {
+    background: #115E59;
+  }
+  .prod-thumb {
+    position: relative;
+  }
+  .prod-thumb-video-badge {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    background: rgba(15, 23, 42, 0.82);
+    color: #FFFFFF;
+    font-size: 9px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .prod-tag-media {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    font-weight: 600;
+  }
+  .pbtn-media {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    color: #15803D;
+  }
+  .pbtn-media:hover {
+    background: #DCFCE7;
+  }
+
+  /* Form Media Management */
+  .form-media-section {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  .form-media-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .form-media-drop {
+    border: 1.5px dashed #94A3B8;
+    border-radius: 6px;
+    padding: 8px 10px;
+    text-align: center;
+    font-size: 11px;
+    color: #64748B;
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    margin-bottom: 6px;
+  }
+  .form-media-drop.drag-over {
+    border-color: #2563EB;
+    background: #EFF6FF;
+    color: #1D4ED8;
+  }
+  .form-media-guide {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+    line-height: 1.45;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .form-media-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 210px;
+    overflow-y: auto;
+  }
+  .form-media-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 5px;
+    padding: 5px 6px;
+  }
+  .form-media-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 4px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    font-size: 10px;
+    color: #64748B;
+  }
+  .form-media-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .form-media-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .form-media-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1E293B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .form-media-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 9.5px;
+  }
+  .badge-role {
+    background: #E2E8F0;
+    color: #334155;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  .badge-pending {
+    background: #FEF3C7;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  .badge-archived {
+    background: #DCFCE7;
+    color: #15803D;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  .form-media-acts {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .pbtn-xs {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+
+  /* ===== Media Lightbox Modal (#mediaModal) ===== */
+  .media-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    z-index: 250;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .media-modal-backdrop.open {
+    display: flex;
+  }
+  .media-modal {
+    background: #FFFFFF;
+    width: 980px;
+    max-width: 96vw;
+    max-height: 92vh;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .mm-head {
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .mm-head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .mm-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .mm-filters {
+    display: inline-flex;
+    background: #1E293B;
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .mm-filter-btn {
+    border: none;
+    background: transparent;
+    color: #94A3B8;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .mm-filter-btn.active {
+    background: #2563EB;
+    color: #FFFFFF;
+  }
+  .mm-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mm-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .mm-stage-wrap {
+    flex: 1;
+    min-width: 0;
+    background: #0B1220;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 14px 44px;
+    min-height: 360px;
+  }
+  .mm-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 46px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(15, 23, 42, 0.7);
+    color: #F8FAFC;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+  }
+  .mm-nav-btn:hover { background: rgba(37, 99, 235, 0.85); }
+  .mm-nav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+  .mm-nav-prev { left: 8px; }
+  .mm-nav-next { right: 8px; }
+  .mm-stage-img {
+    max-width: 100%;
+    max-height: 58vh;
+    object-fit: contain;
+    border-radius: 4px;
+    background: #0F172A;
+  }
+  .mm-stage-video {
+    max-width: 100%;
+    max-height: 58vh;
+    border-radius: 4px;
+    background: #000000;
+  }
+  .mm-missing-box {
+    margin-top: 10px;
+    background: rgba(254, 243, 199, 0.96);
+    color: #92400E;
+    border: 1px solid #F59E0B;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    max-width: 560px;
+    text-align: center;
+  }
+  .mm-missing-actions {
+    margin-top: 7px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mm-video-hint {
+    margin-top: 8px;
+    color: #CBD5E1;
+    font-size: 11px;
+    text-align: center;
+  }
+  .mm-side {
+    width: 280px;
+    flex-shrink: 0;
+    background: #F8FAFC;
+    border-left: 1px solid #E2E8F0;
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mm-meta-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    word-break: break-all;
+  }
+  .mm-meta-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .mm-meta-k { color: #64748B; flex-shrink: 0; }
+  .mm-meta-v { font-weight: 600; text-align: right; }
+  .mm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mm-strip {
+    background: #1E293B;
+    border-top: 1px solid #334155;
+    padding: 8px 12px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  .mm-thumb-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 5px;
+    border: 2px solid transparent;
+    background: #0F172A;
+    padding: 0;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94A3B8;
+    font-size: 10px;
+  }
+  .mm-thumb-btn.active { border-color: #3B82F6; }
+  .mm-thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Pic Popover for Sheet .pic-slot */
+  .pic-popover {
+    position: fixed;
+    z-index: 240;
+    width: 268px;
+    max-width: 92vw;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+    padding: 10px;
+    display: none;
+  }
+  .pic-popover.open { display: block; }
+  .pic-pop-head {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pic-pop-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    max-height: 196px;
+    overflow-y: auto;
+    margin-bottom: 8px;
+  }
+  .pic-pop-item {
+    border: 1px solid #E2E8F0;
+    border-radius: 5px;
+    background: #F8FAFC;
+    padding: 3px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .pic-pop-item:hover { border-color: #2563EB; background: #EFF6FF; }
+  .pic-pop-item img {
+    width: 100%;
+    height: 48px;
+    object-fit: contain;
+    border-radius: 3px;
+  }
+  .pic-pop-item span {
+    font-size: 9.5px;
+    color: #475569;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Secondary Utility Modals (Unmatched Scan & Copy Path Fallback) */
+  .util-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 260;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .util-modal-backdrop.open { display: flex; }
+  .util-modal {
+    background: #FFFFFF;
+    width: 480px;
+    max-width: 95vw;
+    max-height: 85vh;
+    border-radius: 9px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .util-modal-head {
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .util-modal-body {
+    padding: 12px 14px;
+    overflow-y: auto;
+    font-size: 12px;
+    color: #334155;
+  }
+  .util-modal-foot {
+    padding: 10px 14px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .unmatched-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 8px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    background: #F8FAFC;
+  }
+  @media (max-width: 780px) {
+    .mm-body { flex-direction: column; overflow-y: auto; }
+    .mm-side { width: 100%; border-left: none; border-top: 1px solid #E2E8F0; }
+  }
+
+  /* ===== DeepSeek AI Assistant UI (Screen Only) ===== */
+  .pbtn-ai {
+    background: #EEF2FF;
+    border-color: #C7D2FE;
+    color: #4338CA;
+  }
+  .pbtn-ai:hover {
+    background: #E0E7FF;
+    border-color: #A5B4FC;
+  }
+  .pbtn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .form-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .form-label-row label {
+    margin-bottom: 0 !important;
+  }
+  .ai-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    z-index: 270;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .ai-modal-backdrop.open {
+    display: flex;
+  }
+  .ai-modal {
+    background: #FFFFFF;
+    width: 760px;
+    max-width: 96vw;
+    max-height: 88vh;
+    border-radius: 11px;
+    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.38);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #C7D2FE;
+  }
+  .ai-modal-head {
+    background: linear-gradient(135deg, #1E1B4B, #0F172A);
+    color: #F8FAFC;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .ai-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ai-head-title {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+  }
+  .ai-status-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.25);
+    color: #E0E7FF;
+    border: 1px solid rgba(165, 180, 252, 0.4);
+    white-space: nowrap;
+  }
+  .ai-status-pill.ready {
+    background: rgba(16, 185, 129, 0.22);
+    color: #D1FAE5;
+    border-color: rgba(110, 231, 183, 0.45);
+  }
+  .ai-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px 0;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .ai-tab-btn {
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 7px 7px 0 0;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .ai-tab-btn:hover {
+    color: #1E293B;
+    background: #F1F5F9;
+  }
+  .ai-tab-btn.active {
+    background: #FFFFFF;
+    color: #4338CA;
+    border-color: #E2E8F0;
+    margin-bottom: -1px;
+    padding-bottom: 8px;
+  }
+  .ai-modal-body {
+    padding: 14px 18px 18px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 12px;
+    color: #334155;
+  }
+  .ai-pane {
+    display: none;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .ai-pane.active {
+    display: flex;
+  }
+  .ai-summary-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #334155;
+    white-space: pre-wrap;
+  }
+  .ai-controls-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ai-controls-row select,
+  .ai-controls-row input {
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-size: 12px;
+    outline: none;
+    background: #FFFFFF;
+    color: #1E293B;
+  }
+  .ai-controls-row select:focus,
+  .ai-controls-row input:focus,
+  .ai-field input:focus,
+  .ai-field select:focus,
+  .ai-field textarea:focus {
+    border-color: #6366F1;
+  }
+  .ai-output-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .ai-output-box {
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ai-output-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1E293B;
+  }
+  .ai-output-box textarea {
+    width: 100%;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    font-family: inherit;
+    resize: vertical;
+    color: #0F172A;
+    background: #F8FAFC;
+    outline: none;
+  }
+  .ai-cn-box,
+  .ai-audit-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #1E293B;
+    white-space: pre-wrap;
+    min-height: 64px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .ai-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ai-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ai-field.full {
+    grid-column: span 2;
+  }
+  .ai-field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .ai-field input,
+  .ai-field select,
+  .ai-field textarea {
+    width: 100%;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 6.5px 9px;
+    font-size: 12px;
+    font-family: inherit;
+    color: #0F172A;
+    background: #FFFFFF;
+    outline: none;
+  }
+  .ai-key-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ai-key-wrap input {
+    flex: 1;
+  }
+  .ai-security-note {
+    background: #EEF2FF;
+    border: 1px solid #C7D2FE;
+    color: #3730A3;
+    border-radius: 7px;
+    padding: 8px 11px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .ai-settings-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .ai-test-status {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+  }
+  .ai-test-status.ok { color: #15803D; }
+  .ai-test-status.err { color: #DC2626; }
+  .ai-parse-textarea {
+    width: 100%;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    font-family: inherit;
+    resize: vertical;
+    color: #0F172A;
+    background: #FFFFFF;
+    outline: none;
+  }
+  .ai-parse-textarea:focus {
+    border-color: #6366F1;
+  }
+  .ai-parse-preview {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 11.8px;
+    color: #1E293B;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .ai-parse-empty {
+    color: #64748B;
+    text-align: center;
+    padding: 14px 8px;
+  }
+  .ai-parse-summary {
+    background: #EEF2FF;
+    border: 1px solid #C7D2FE;
+    color: #3730A3;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .ai-parse-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 12px;
+    margin-bottom: 9px;
+    font-size: 11.5px;
+  }
+  .ai-parse-meta-item b {
+    color: #475569;
+  }
+  .ai-parse-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.2px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+  }
+  .ai-parse-table th,
+  .ai-parse-table td {
+    border-bottom: 1px solid #E2E8F0;
+    padding: 5px 7px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .ai-parse-table th {
+    background: #F1F5F9;
+    color: #334155;
+    font-weight: 700;
+  }
+  .ai-parse-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .ai-parse-badge.matched {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+  }
+  .ai-parse-badge.unmatched {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+  }
+  .crm-ai-diag-box {
+    display: none;
+    background: linear-gradient(180deg, #F5F3FF 0%, #FFFFFF 100%);
+    border: 1.5px solid #C7D2FE;
+    border-radius: 10px;
+    padding: 13px 16px;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.08);
+  }
+  .crm-ai-diag-box.show {
+    display: block;
+  }
+  .crm-ai-diag-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #E0E7FF;
+  }
+  .crm-ai-diag-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .crm-ai-diag-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #312E81;
+  }
+  .crm-ai-diag-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #E0E7FF;
+    color: #4338CA;
+    white-space: nowrap;
+  }
+  .crm-ai-diag-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .crm-ai-diag-content {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 12.2px;
+    line-height: 1.65;
+    color: #1E293B;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  @media (max-width: 640px) {
+    .ai-settings-grid { grid-template-columns: 1fr; }
+    .ai-field.full { grid-column: span 1; }
+  }
+
+  /* ===== A4 Sheet Container ===== */
+  .sheet {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    background: #FFFFFF;
+    padding: 13mm 14mm 12mm;
+    box-shadow: 0 10px 35px rgba(15, 23, 42, 0.16);
+    border-radius: 4px;
+    font-size: 10px;
+    line-height: 1.42;
+    position: relative;
+  }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--navy) 0%, var(--navy-light) 68%, var(--gold) 68%, var(--gold) 100%);
+    border-radius: 4px 4px 0 0;
+  }
+
+  /* Mode-based smart section visibility (Screen + Print) */
+  /* Quotation: hide bank, QR, deposit/balance */
+  .sheet.mode-QT .bank-box,
+  .sheet.mode-QT .qr-box,
+  .sheet.mode-QT .deposit-row,
+  .sheet.mode-QT .balance-row {
+    display: none !important;
+  }
+  .sheet.mode-QT .sig-box {
+    max-width: 270px;
+    margin-left: auto;
+  }
+
+  /* Commercial Invoice: hide QR, deposit/balance, validity */
+  .sheet.mode-CI .qr-box,
+  .sheet.mode-CI .deposit-row,
+  .sheet.mode-CI .balance-row,
+  .sheet.mode-CI #validityTermRow {
+    display: none !important;
+  }
+
+  /* Packing List: hide price/amount/freight/deposit/balance/words/bank/QR/validity; show G.W./N.W./CBM */
+  .sheet.mode-PL .col-price,
+  .sheet.mode-PL .freight-row,
+  .sheet.mode-PL .deposit-row,
+  .sheet.mode-PL .balance-row,
+  .sheet.mode-PL .words-row,
+  .sheet.mode-PL .bank-box,
+  .sheet.mode-PL .qr-box,
+  .sheet.mode-PL #validityTermRow,
+  .sheet.mode-PL #paymentTermRow {
+    display: none !important;
+  }
+  .sheet.mode-PL .sig-box {
+    max-width: 270px;
+    margin-left: auto;
+  }
+  .sheet:not(.mode-PL) .col-pl {
+    display: none !important;
+  }
+
+  /* Editable affordance & placeholders */
+  [contenteditable="true"] {
+    outline: none;
+    border-radius: 2px;
+    min-height: 14px;
+    transition: background 0.15s;
+  }
+  [contenteditable="true"]:hover { background: rgba(37, 99, 235, 0.06); }
+  [contenteditable="true"]:focus {
+    background: rgba(37, 99, 235, 0.1);
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
+  }
+  [contenteditable="true"]:empty::before {
+    content: attr(data-placeholder);
+    color: #94A3B8;
+    font-weight: 400;
+    font-style: italic;
+    pointer-events: none;
+  }
+
+  /* ===== Header with Logo ===== */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 11px;
+    border-bottom: 2px solid var(--navy);
+    margin-bottom: 11px;
+    gap: 14px;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-box {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .company-name {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: 0.45px;
+    line-height: 1.2;
+  }
+  .company-meta {
+    margin-top: 3px;
+    font-size: 9.2px;
+    color: var(--muted);
+    line-height: 1.38;
+  }
+  .doc-title-wrap {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .doc-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: 1px;
+    line-height: 1.1;
+  }
+  .doc-subtitle {
+    margin-top: 4px;
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    border-top: 1.5px solid var(--gold);
+    padding-top: 2px;
+  }
+
+  /* ===== Buyer & Document Info Grid ===== */
+  .info-grid {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 9px;
+  }
+  .info-box {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .info-box.right-box { flex: 0.9; }
+  .box-title {
+    background: var(--soft-bg);
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 9px;
+    letter-spacing: 0.6px;
+    padding: 4.5px 9px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .box-title::before {
+    content: "";
+    width: 3px;
+    height: 10px;
+    background: var(--gold);
+    border-radius: 1px;
+    display: inline-block;
+  }
+  .box-body { padding: 6px 9px; }
+  .kv {
+    display: flex;
+    margin-bottom: 3px;
+    align-items: center;
+  }
+  .kv:last-child { margin-bottom: 0; }
+  .kv-k {
+    width: 92px;
+    color: var(--muted);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .kv-v {
+    color: var(--ink);
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .kv-v.strong { font-weight: 700; }
+  .btn-mini {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    border: 1px solid #CBD5E1;
+    background: #F1F5F9;
+    color: var(--navy);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .btn-mini:hover { background: #E2E8F0; }
+  .buyer-mini-acts,
+  .doc-mini-acts {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-mini-accent {
+    background: #ECFDF5;
+    border-color: #6EE7B7;
+    color: #047857;
+  }
+  .btn-mini-accent:hover { background: #D1FAE5; }
+
+  /* ===== Customer CRM Workspace & Picker Modal (Screen Only) ===== */
+  .crm-stage-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .crm-stage-badge.stage-new { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+  .crm-stage-badge.stage-quoted { background: #FFFBEB; color: #B45309; border-color: #FDE68A; }
+  .crm-stage-badge.stage-paying { background: #FFF1F2; color: #BE123C; border-color: #FECDD3; }
+  .crm-stage-badge.stage-won { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+  .crm-stage-badge.stage-vip { background: #EEF2FF; color: #4338CA; border-color: #C7D2FE; }
+  .crm-stage-badge.stage-hold { background: #F1F5F9; color: #475569; border-color: #CBD5E1; }
+
+  .crm-list-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 10px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .crm-list-item:hover {
+    border-color: #94A3B8;
+    background: #F8FAFC;
+  }
+  .crm-list-item.active {
+    border-color: #2563EB;
+    background: #EFF6FF;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+  }
+  .crm-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .crm-item-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .crm-item-meta {
+    font-size: 11px;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .crm-item-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 10.5px;
+    color: #64748B;
+  }
+  .crm-doc-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #0F172A;
+    border: 1px solid #E2E8F0;
+  }
+  .crm-followup-compose {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .crm-followup-compose input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #0F172A;
+    background: #FFFFFF;
+  }
+  .crm-followup-compose input:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+  .crm-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .crm-tl-item {
+    position: relative;
+    padding: 9px 11px 9px 22px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #F8FAFC;
+  }
+  .crm-tl-dot {
+    position: absolute;
+    left: 9px;
+    top: 14px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2563EB;
+  }
+  .crm-tl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .crm-tl-time {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .crm-tl-text {
+    font-size: 12.2px;
+    color: #0F172A;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .crm-doc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .crm-doc-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .crm-doc-card:hover {
+    border-color: #CBD5E1;
+    background: #F8FAFC;
+  }
+  .crm-doc-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+  .crm-doc-type {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 5px;
+    color: #FFFFFF;
+    flex-shrink: 0;
+    letter-spacing: 0.4px;
+  }
+  .crm-doc-type.type-PI { background: #1D4ED8; }
+  .crm-doc-type.type-QT { background: #0F766E; }
+  .crm-doc-type.type-CI { background: #7C3AED; }
+  .crm-doc-type.type-PL { background: #B45309; }
+  .crm-doc-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .crm-doc-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: #0F172A;
+  }
+  .crm-doc-amount {
+    font-weight: 800;
+    color: #0F766E;
+    margin-left: auto;
+  }
+  .crm-doc-meta {
+    font-size: 11px;
+    color: #64748B;
+  }
+  .crm-doc-summary {
+    font-size: 11.5px;
+    color: #334155;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .crm-doc-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .crm-empty-inline {
+    padding: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #94A3B8;
+    border: 1px dashed #CBD5E1;
+    border-radius: 8px;
+    background: #F8FAFC;
+  }
+  .crm-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  .crm-picker-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid #E2E8F0;
+    border-radius: 7px;
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .crm-picker-item:hover {
+    border-color: #2563EB;
+    background: #EFF6FF;
+  }
+  .crm-picker-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .crm-picker-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .crm-picker-sub {
+    font-size: 11px;
+    color: #64748B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .intro-clause {
+    font-size: 9.2px;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+
+  /* ===== Items Table ===== */
+  table.items {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+  }
+  table.items thead th {
+    background: var(--navy);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 9.2px;
+    padding: 7px 4px;
+    border: 1px solid var(--navy);
+    text-align: center;
+  }
+  table.items tbody td {
+    border: 1px solid var(--border);
+    padding: 6px 5px;
+    vertical-align: middle;
+  }
+  table.items tbody tr:nth-child(even) { background: var(--zebra); }
+  .c { text-align: center; }
+  .r { text-align: right; }
+  .l { text-align: left; }
+  .bold { font-weight: 700; color: var(--ink); }
+
+  .cell-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    outline: none;
+    padding: 2px 3px;
+    border-radius: 2px;
+  }
+  .cell-input:hover { background: rgba(37, 99, 235, 0.06); }
+  .cell-input:focus {
+    background: rgba(37, 99, 235, 0.1);
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
+  }
+  .cell-input::placeholder { color: #94A3B8; font-style: italic; }
+  .num-input { text-align: right; }
+  .unit-select {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    outline: none;
+    text-align: center;
+    text-align-last: center;
+    font-size: 9.3px;
+    cursor: pointer;
+    padding: 2px 1px;
+    border-radius: 2px;
+  }
+  .unit-select:hover { background: rgba(37, 99, 235, 0.06); }
+  .unit-select:focus {
+    background: rgba(37, 99, 235, 0.1);
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
+  }
+  .num-input.is-foc {
+    text-align: center;
+    font-weight: 700;
+    color: #0F766E;
+    background: #CCFBF1;
+    border-radius: 10px;
+    padding: 2px 6px;
+    width: auto;
+    max-width: 50px;
+  }
+
+  /* Art No. + Pic */
+  .art-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .art-input {
+    text-align: center;
+    font-weight: 700;
+    color: var(--navy);
+    font-size: 9.4px;
+  }
+  .pic-slot {
+    width: 60px;
+    height: 42px;
+    margin: 0 auto;
+    border: 1px dashed var(--border);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    background: #FFFFFF;
+    color: #94A3B8;
+    font-size: 8.5px;
+    text-align: center;
+    padding: 2px;
+  }
+  .pic-slot:hover { border-color: #2563EB; color: #2563EB; }
+  .pic-slot.has-img { border-style: solid; border-color: transparent; }
+  .pic-slot img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .pic-clear {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    border: none;
+    font-size: 10px;
+    line-height: 15px;
+    cursor: pointer;
+    display: none;
+  }
+  .pic-slot.has-img:hover .pic-clear { display: block; }
+
+  /* Packing (1 CTN = X) */
+  .pack-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .pack-line {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 8.8px;
+    color: var(--slate);
+    white-space: nowrap;
+  }
+  .pack-input {
+    width: 34px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--ink);
+    border-bottom: 1px dashed #CBD5E1;
+    padding: 1px 2px;
+  }
+  .pack-ctns {
+    font-size: 8.3px;
+    color: #0F766E;
+    font-weight: 700;
+    background: #F0FDFA;
+    border: 1px solid #CCFBF1;
+    border-radius: 8px;
+    padding: 0 5px;
+    line-height: 1.45;
+  }
+
+  /* Action column (screen only) */
+  .col-action { width: 46px; text-align: center; }
+  .row-act-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .btn-save-prod {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid #BFDBFE;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    font-size: 11px;
+    line-height: 18px;
+    cursor: pointer;
+  }
+  .btn-save-prod:hover { background: #2563EB; color: #FFFFFF; }
+  .btn-del-row {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid #FECACA;
+    background: #FEF2F2;
+    color: #DC2626;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    cursor: pointer;
+  }
+  .btn-del-row:hover { background: #DC2626; color: #FFFFFF; }
+
+  /* Footer Rows */
+  table.items tfoot tr.freight-row td,
+  table.items tfoot tr.deposit-row td {
+    background: #FFFFFF;
+    color: var(--slate);
+    font-weight: 600;
+    font-size: 9.5px;
+    padding: 5px 6px;
+    border: 1px solid var(--border);
+  }
+  table.items tfoot tr.total-row td {
+    background: #E7EEF6;
+    color: var(--navy);
+    font-weight: 800;
+    font-size: 10.3px;
+    padding: 6.5px 5px;
+    border: 1px solid var(--border);
+    border-top: 1.5px solid var(--navy);
+    border-bottom: 1.5px solid var(--navy);
+  }
+  table.items tfoot tr.balance-row td {
+    background: #F1F5F9;
+    color: #9A3412;
+    font-weight: 800;
+    font-size: 10.3px;
+    padding: 6.5px 6px;
+    border: 1px solid var(--border);
+    border-bottom: 1.5px solid var(--navy);
+  }
+  table.items tfoot tr.words-row td {
+    background: var(--gold-soft);
+    color: var(--navy);
+    font-size: 9.2px;
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-bottom: 2px solid var(--navy);
+  }
+  .words-label { color: #8A6623; font-weight: 700; margin-right: 6px; }
+  .words-value { font-weight: 700; letter-spacing: 0.2px; }
+
+  /* ===== Remarks & Terms ===== */
+  .section-box {
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 11px;
+  }
+  .terms-list { padding: 7px 11px; list-style: none; }
+  .terms-list li { margin-bottom: 3px; }
+  .terms-list li:last-child { margin-bottom: 0; }
+
+  /* ===== Bottom Grid ===== */
+  .bottom-grid {
+    display: flex;
+    gap: 11px;
+    align-items: stretch;
+  }
+  .bank-box {
+    flex: 1.25;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .qr-box {
+    flex: 0.62;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .qr-body {
+    padding: 6px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .qr-slot {
+    width: 82px;
+    height: 82px;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 8.5px;
+    color: #94A3B8;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    padding: 4px;
+  }
+  .qr-slot:hover { border-color: #2563EB; color: #2563EB; }
+  .qr-slot.has-img { border-color: transparent; padding: 0; }
+  .qr-slot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .qr-slot.has-img:hover .pic-clear { display: block; }
+  .qr-caption { font-size: 8.5px; color: var(--muted); text-align: center; }
+
+  .sig-box {
+    flex: 0.85;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .sig-body {
+    padding: 8px 10px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 110px;
+    position: relative;
+  }
+  .stamp-slot {
+    height: 62px;
+    margin: 4px 0;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94A3B8;
+    font-size: 9px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .stamp-slot:hover { border-color: #2563EB; color: #2563EB; }
+  .stamp-slot.has-img { border-color: transparent; }
+  .stamp-slot img { max-width: 100%; max-height: 60px; object-fit: contain; }
+  .stamp-slot.has-img:hover .pic-clear { display: block; }
+  .sig-line {
+    border-top: 1px solid #94A3B8;
+    padding-top: 4px;
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .print-tip {
+    max-width: 210mm;
+    margin: 12px auto 0;
+    text-align: center;
+    font-size: 12px;
+    color: #475569;
+  }
+
+  /* ===== Catalog Export Modal & Print Area ===== */
+  #catalogPrintArea {
+    display: none;
+  }
+  .cat-exp-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+  }
+  .cat-exp-check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1E293B;
+    padding-top: 16px;
+  }
+  .cat-exp-check-row input {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+  .cat-exp-list-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: #334155;
+  }
+  .cat-exp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 310px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .cat-exp-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border: 1px solid #E2E8F0;
+    border-radius: 7px;
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .cat-exp-item:hover {
+    border-color: #93C5FD;
+    background: #F8FAFC;
+  }
+  .cat-exp-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .cat-exp-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 5px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 10px;
+    color: #94A3B8;
+  }
+  .cat-exp-thumb img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .cat-exp-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .cat-exp-model {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .cat-exp-price {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F766E;
+    white-space: nowrap;
+  }
+
+  .cat-print-sheet {
+    width: 100%;
+    background: #FFFFFF;
+    color: var(--ink);
+  }
+  .cat-print-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 2.5px solid var(--navy);
+    position: relative;
+  }
+  .cat-print-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    height: 1.5px;
+    background: var(--gold);
+  }
+  .cat-print-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cat-print-company {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: 0.4px;
+  }
+  .cat-print-meta {
+    font-size: 9.5px;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+  .cat-print-title-box {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .cat-print-title {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: 0.8px;
+  }
+  .cat-print-subtitle {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--gold);
+    margin-top: 2px;
+    letter-spacing: 0.4px;
+  }
+  .cat-print-date {
+    font-size: 9.5px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .cat-print-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .cat-print-card {
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 10px 11px;
+    background: #FFFFFF;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .cat-print-img-wrap {
+    height: 152px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    background: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 4px;
+  }
+  .cat-print-img-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .cat-print-no-img {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #94A3B8;
+    letter-spacing: 0.8px;
+  }
+  .cat-print-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 5px;
+  }
+  .cat-print-art {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .cat-print-price {
+    font-size: 12px;
+    font-weight: 800;
+    color: #0F766E;
+    white-space: nowrap;
+  }
+  .cat-print-desc {
+    font-size: 10.2px;
+    color: #334155;
+    line-height: 1.48;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+  .cat-print-pack {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: auto;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #1E3A8A;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 4px;
+    padding: 2px 7px;
+  }
+
+  /* ===== Shipping Mark Modal (Screen Only) ===== */
+  .sm-modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .sm-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .sm-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #334155;
+  }
+  #smText {
+    width: 100%;
+    flex: 1;
+    min-height: 300px;
+    padding: 10px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    resize: vertical;
+    outline: none;
+  }
+  #smText:focus {
+    border-color: #2563EB;
+    background: #FFFFFF;
+  }
+  .sm-preview-wrap {
+    flex: 1;
+    min-height: 300px;
+    max-height: 390px;
+    overflow-y: auto;
+    background: #E2E8F0;
+    border-radius: 7px;
+    padding: 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .sm-preview-card {
+    width: 100%;
+    background: #FFFFFF;
+    border: 3px solid #0F172A;
+    outline: 1px solid #0F172A;
+    outline-offset: -7px;
+    padding: 16px 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: #0F172A;
+    white-space: pre-wrap;
+    word-break: break-word;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  }
+  @media (max-width: 720px) {
+    .sm-modal-grid,
+    .cat-exp-settings {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ===== CRM Receivable Summary Bar & Payment Tracking ===== */
+  .crm-receivable-bar {
+    padding: 8px 12px;
+    background: #FFFBEB;
+    border-bottom: 1px solid #FDE68A;
+    color: #92400E;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.14s;
+    flex-shrink: 0;
+  }
+  .crm-receivable-bar:hover {
+    background: #FEF3C7;
+  }
+  .crm-receivable-bar.is-clear {
+    background: #F8FAFC;
+    border-bottom-color: #E2E8F0;
+    color: #64748B;
+    font-weight: 600;
+  }
+  .crm-receivable-bar.active {
+    background: #FEF2F2;
+    border-bottom-color: #FECACA;
+    color: #B91C1C;
+    box-shadow: inset 3px 0 0 #DC2626;
+  }
+  .crm-receivable-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid currentColor;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .crm-doc-pay-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 5px;
+  }
+  .crm-pay-select {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 5px;
+    border: 1px solid #CBD5E1;
+    cursor: pointer;
+    outline: none;
+  }
+  .crm-pay-select.pay-none { background: #F1F5F9; color: #475569; border-color: #CBD5E1; }
+  .crm-pay-select.pay-unpaid_deposit { background: #FFF1F2; color: #BE123C; border-color: #FECDD3; }
+  .crm-pay-select.pay-deposit_paid { background: #FFFBEB; color: #B45309; border-color: #FDE68A; }
+  .crm-pay-select.pay-paid_full { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+  .crm-pay-select.pay-shipped { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+  .crm-paid-input {
+    width: 108px;
+    padding: 3px 7px;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    font-size: 11.5px;
+    text-align: right;
+    color: #0F172A;
+    background: #FFFFFF;
+    outline: none;
+  }
+  .crm-paid-input:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+  .crm-paid-input:disabled {
+    background: #F1F5F9;
+    color: #94A3B8;
+    cursor: not-allowed;
+  }
+  .crm-doc-balance {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+  .crm-doc-balance.has-balance {
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+  }
+  .crm-doc-balance.settled {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+  }
+
+  /* ===== Print / Export PDF Styles ===== */
+  @media print {
+    body { background: #FFFFFF; padding: 0; }
+    .top-fixed,
+    .toolbar,
+    .config-bar,
+    .view-switcher,
+    .catalog-workspace,
+    #catalogWorkspace,
+    .customer-workspace,
+    #customerWorkspace,
+    #crmReceivableBar,
+    #cwFactoryPane,
+    .drawer,
+    .drawer-backdrop,
+    .profit-panel,
+    .print-tip,
+    .col-action,
+    .pic-clear,
+    .btn-mini,
+    .buyer-mini-acts,
+    .doc-mini-acts,
+    .cfg-fx-btn,
+    .toast,
+    #mediaModal,
+    .media-modal-backdrop,
+    .pic-popover,
+    .util-modal-backdrop,
+    #customerPickerModal,
+    #catalogExportModal,
+    #shippingMarkModal,
+    #aiModal,
+    .ai-modal-backdrop,
+    #crmAiDiagBox,
+    #crmBtnAiDiagnose,
+    #btnCrmAiTodo,
+    #btnCwAiProdAnalysis,
+    #btnOpenAi,
+    .btn-ai,
+    .pbtn-ai,
+    #stampPlaceholder,
+    #qrPlaceholder {
+      display: none !important;
+    }
+    #catalogPrintArea {
+      display: none !important;
+    }
+    body.print-catalog-mode {
+      padding: 0 !important;
+      background: #FFFFFF !important;
+      overflow: visible !important;
+    }
+    body.print-catalog-mode > *:not(#catalogPrintArea),
+    body.print-catalog-mode .sheet,
+    body.print-catalog-mode #piSheet {
+      display: none !important;
+    }
+    body.print-catalog-mode #catalogPrintArea {
+      display: block !important;
+    }
+    body.view-catalog,
+    body.view-customer {
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    body.view-catalog .sheet,
+    body.view-customer .sheet,
+    .sheet {
+      display: block !important;
+      width: 100%;
+      min-height: auto;
+      padding: 4px 0 0;
+      margin: 0;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    .sheet::before { border-radius: 0; }
+    [contenteditable="true"]:hover,
+    [contenteditable="true"]:focus,
+    .cell-input:hover,
+    .cell-input:focus {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    [contenteditable="true"]:empty::before,
+    .cell-input::placeholder {
+      content: "" !important;
+      color: transparent !important;
+    }
+    input::-webkit-calendar-picker-indicator {
+      display: none !important;
+      opacity: 0 !important;
+    }
+    .unit-select {
+      -webkit-appearance: none !important;
+      appearance: none !important;
+      background: transparent !important;
+    }
+    .pic-slot:not(.has-img) { display: none !important; }
+    .pack-input { border-bottom: none !important; }
+    .pack-wrap.empty-pack .pack-line,
+    .pack-wrap.empty-pack .pack-ctns { display: none !important; }
+    table.items.hide-pack-col .col-pack { display: none !important; }
+    .stamp-slot:not(.has-img) { border-color: transparent; }
+    .qr-box.empty-qr,
+    tr.freight-row.empty-freight,
+    tr.deposit-row.empty-deposit,
+    tr.balance-row.empty-deposit {
+      display: none !important;
+    }
+  }
+  .today-workspace { display:none; max-width:920px; margin:110px auto 40px; padding:0 16px; }
+  body.view-today { padding-top:0; }
+  body.view-today .today-workspace { display:block; }
+  body.view-today .config-bar, body.view-today .sheet, body.view-today .profit-panel, body.view-today .print-tip,
+  body.view-today .catalog-workspace, body.view-today .customer-workspace, body.view-today .toolbar-actions, body.view-today #btnOpenCatalog { display:none !important; }
+  #wbSearch { width:100%; box-sizing:border-box; padding:12px 14px; font-size:15px; border:1px solid #CBD5E1; border-radius:10px; }
+  .today-workspace h3 { margin:22px 0 10px; color:#1E293B; }
+  .wb-card { background:#fff; border:1px solid #E2E8F0; border-left:4px solid #CBD5E1; border-radius:10px; padding:10px 14px; margin-bottom:8px; }
+  .wb-card.receivable { border-left-color:#DC2626; } .wb-card.due { border-left-color:#EA580C; } .wb-card.stale { border-left-color:#2563EB; }
+  .wb-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .wb-row .grow { flex:1; min-width:200px; }
+  .wb-card input { padding:5px 8px; border:1px solid #CBD5E1; border-radius:6px; font-size:12px; }
+  .wb-note { margin-top:8px; }
+  .wb-muted { color:#64748B; font-size:12px; white-space:pre-line; }
+  .wb-card .pbtn { cursor:pointer; }
+  .wb-actions { margin-top:12px; }
+  .tr-block { display:flex; flex-direction:column; gap:8px; align-items:flex-start; margin-bottom:18px; }
+  .tr-block textarea { width:100%; box-sizing:border-box; }
+  .tr-result { white-space:pre-wrap; font-size:13px; color:#334155; }
+  #coDlg { margin:auto; width:min(640px, 92vw); border:1px solid #CBD5E1; border-radius:12px; padding:18px 20px; }
+  .co-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .co-grid label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:#475569; }
+  .co-grid input { padding:7px 9px; border:1px solid #CBD5E1; border-radius:6px; }
+  @media print {
+    #coDlg { display:none !important; }
+    .today-workspace { display:none !important; }
+    body.view-today .sheet { display:block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Floating Toolbar + Quick Trade Config Bar -->
+  <div class="top-fixed">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="toolbar-title">外贸单证 &amp; 产品工作台</span>
+        <div class="view-switcher" role="tablist" aria-label="工作台视图切换">
+          <button class="view-tab" id="tabViewToday" type="button" data-view="today">今日</button>
+          <button class="view-tab active" id="tabViewSheet" type="button" data-view="sheet">单据工作台</button>
+          <button class="view-tab" id="tabViewCatalog" type="button" data-view="catalog">产品与素材库 (<span id="catalogTabCount">0</span>)</button>
+          <button class="view-tab" id="tabViewCustomer" type="button" data-view="customer">客户管理 (<span id="customerTabCount">0</span>)</button>
+        </div>
+        <button class="btn btn-catalog" id="btnOpenCatalog" title="在单据旁快速选品插入商品行">
+          快速选品 (<span id="catalogCount">0</span>)
+        </button>
+        <div class="tpl-group">
+          <select id="templateSelect" class="select-template" title="选择并一键载入模版"></select>
+          <button class="btn btn-accent" id="btnSaveTemplate" title="保存当前整页内容为模版">存模版</button>
+          <button class="btn btn-danger" id="btnDeleteTemplate" title="删除当前选中的自定义模版" disabled>删模版</button>
+          <button class="btn" id="btnCompany" type="button" title="公司名称、联系方式、收款账户">公司设置</button>
+          <button class="btn" id="btnExportBackup" title="全量备份产品目录与模版为 JSON 文件">备份</button>
+          <button class="btn" id="btnImportBackup" title="从 JSON 备份文件恢复产品目录与模版">导入</button>
+        </div>
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn" id="btnAddRow">+ 商品行</button>
+        <button class="btn" id="btnUploadQr">收款码</button>
+        <button class="btn" id="btnUploadStamp">印章</button>
+        <button class="btn" id="btnClear" title="清空客户信息和商品明细，开始新单据">清空新建</button>
+        <button class="btn btn-ai" id="btnOpenAi" type="button" title="DeepSeek AI 外贸助手：智能填单、客户话术、整单英文体检与设置">AI 助手</button>
+        <button class="btn btn-primary" id="btnPrint">导出 PDF (⌘P)</button>
+      </div>
+    </div>
+
+    <div class="config-bar">
+      <div class="cfg-item">
+        <span class="cfg-label">单据:</span>
+        <select id="docTypeSelect" class="cfg-select" style="max-width:142px;" title="切换单据类型，自动按外贸标准切换板块">
+          <option value="PI" selected>形式发票 (PI)</option>
+          <option value="QT">报价单 (Quotation)</option>
+          <option value="CI">商业发票 (CI)</option>
+          <option value="PL">装箱单 (Packing List)</option>
+        </select>
+      </div>
+      <div class="cfg-item">
+        <span class="cfg-label">贸易术语:</span>
+        <select id="incotermSelect" class="cfg-select" style="max-width:116px;" title="选择贸易术语（导出PDF时自动输出标准英文）">
+          <option value="EXW">EXW (出厂价 · 买家承担全部运费)</option>
+          <option value="DAP" selected>DAP (目的地交货 · 含运费不含关税)</option>
+          <option value="FOB">FOB (船上交货 · 含国内运费与报关)</option>
+          <option value="CIF">CIF (成本+保险+海运费 · 卖方包运保)</option>
+          <option value="CFR">CFR (成本+海运费 · 卖方包海运无保险)</option>
+          <option value="DDP">DDP (完税交货 · 双清包税送货上门)</option>
+          <option value="FCA">FCA (货交承运人 · 交指定货代并报关)</option>
+        </select>
+      </div>
+      <div class="cfg-item">
+        <span class="cfg-label">交货地/港口:</span>
+        <select id="deliveryPlaceSelect" class="cfg-select" style="max-width:142px;" title="直接点开选择交货地，无需删除文字">
+          <option value="Guangzhou Warehouse" selected>Guangzhou Warehouse (广州仓)</option>
+          <option value="Yiwu Warehouse">Yiwu Warehouse (义乌仓)</option>
+          <option value="Shenzhen Warehouse">Shenzhen Warehouse (深圳仓)</option>
+          <option value="Factory, China">Factory, China (中国工厂)</option>
+          <option value="Ningbo Port">Ningbo Port (宁波港)</option>
+          <option value="Shanghai Port">Shanghai Port (上海港)</option>
+          <option value="Shenzhen Port">Shenzhen Port (深圳港)</option>
+          <option value="Guangzhou Port">Guangzhou Port (广州港)</option>
+          <option value="Lagos Port, Nigeria">Lagos Port, Nigeria (拉各斯港)</option>
+          <option value="Jebel Ali Port, Dubai">Jebel Ali Port, Dubai (迪拜港)</option>
+          <option value="__custom__">✎ 自定义其他地点...</option>
+        </select>
+      </div>
+      <div class="cfg-item">
+        <span class="cfg-label">运费模式:</span>
+        <select id="freightModeSelect" class="cfg-select" style="max-width:124px;">
+          <option value="included" selected>按贸易术语</option>
+          <option value="exw_separate">EXW+另收国内运费</option>
+          <option value="exw_collect">EXW+运费到付</option>
+        </select>
+      </div>
+      <div class="cfg-item">
+        <span class="cfg-label">付款:</span>
+        <select id="paymentSelect" class="cfg-select cfg-select-pay">
+          <option value="prepay_100" selected>100% 预付 (T/T/支付宝/货代)</option>
+          <option value="tt_30_70_ship">30% 定金 + 70% 发货前</option>
+          <option value="tt_30_70_bl">30% 定金 + 70% 见提单</option>
+          <option value="tt_100_ship">100% T/T 发货前全款</option>
+          <option value="lc_sight">100% 即期信用证 L/C</option>
+        </select>
+      </div>
+      <div class="cfg-item">
+        <span class="cfg-label">有效期:</span>
+        <select id="validitySelect" class="cfg-select">
+          <option value="7" selected>7 天</option>
+          <option value="15">15 天</option>
+          <option value="30">30 天</option>
+          <option value="none">不显示</option>
+        </select>
+      </div>
+      <div class="cfg-item">
+        <span class="cfg-label">币种:</span>
+        <select id="currencySelect" class="cfg-select">
+          <option value="CNY" selected>CNY (¥)</option>
+          <option value="USD">USD ($)</option>
+        </select>
+        <button id="btnSetFxRate" class="cfg-fx-btn" type="button" title="点击修改 CNY ↔ USD 保守结算汇率">汇率 7.10</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Product Picker Side Drawer (Minimalist Mode for Invoicing) -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="catalogDrawer">
+    <div class="drawer-head">
+      <h3>快速选品</h3>
+      <div class="drawer-head-actions">
+        <button class="drawer-btn-manage" id="btnGoCatalogWorkspace" type="button" title="打开全屏双栏产品与素材库">↗ 全屏管理</button>
+        <button class="drawer-close" id="btnCloseCatalog" title="关闭">×</button>
+      </div>
+    </div>
+    <div class="drawer-bar">
+      <input type="text" class="drawer-search" id="catalogSearch" placeholder="按型号 / 规格 / 分类搜索...">
+      <button class="btn btn-primary" id="btnNewProduct" type="button">+ 新增</button>
+    </div>
+    <div class="drawer-cat-tabs" id="drawerCategoryTabs"></div>
+    <div class="drawer-body">
+      <div id="catalogList"></div>
+    </div>
+  </aside>
+
+  <!-- Fullscreen Two-Pane Product Catalog & Media Workspace (Screen Only) -->
+  <section class="catalog-workspace" id="catalogWorkspace" aria-label="产品与素材库">
+    <!-- Left Sidebar: Search, Actions, Category Tabs, Product List -->
+    <aside class="cw-sidebar">
+      <div class="cw-side-top">
+        <input type="text" class="drawer-search" id="cwSearch" placeholder="按型号 / 规格 / 分类检索...">
+        <div class="cw-side-actions">
+          <button class="btn btn-primary" id="cwBtnNewProduct" type="button">+ 新增产品</button>
+          <button class="btn btn-scan" id="btnScanDir" type="button" title="选择 product-assets 文件夹批量关联所有产品图片与视频">扫描目录关联</button>
+        </div>
+        <div class="cw-side-actions">
+          <button class="btn btn-accent" id="btnOpenCatalogExport" type="button" title="选择产品一键导出英文电子画册 PDF">导出画册 PDF</button>
+          <button class="btn btn-ai" id="btnCwAiProdAnalysis" type="button" title="结合成本、卖价、选配与历史成交频次，生成产品利润与选品分析">AI 利润分析</button>
+        </div>
+      </div>
+      <div class="cw-factory-entry-wrap">
+        <div class="cw-factory-entry" id="cwFactoryEntry" role="button" tabindex="0" title="管理车间、仓库、质检、装柜与公司资质素材">
+          <div class="cw-factory-entry-icon">🏭</div>
+          <div class="cw-factory-entry-info">
+            <div class="cw-factory-entry-title">工厂与公司素材</div>
+            <div class="cw-factory-entry-sub">车间 · 仓库 · 质检 · 装柜 · 证书</div>
+          </div>
+          <span class="cw-factory-entry-badge" id="cwFactoryEntryBadge">图0·视0</span>
+        </div>
+      </div>
+      <div class="cw-cat-tabs" id="cwCategoryTabs"></div>
+      <div class="cw-prod-list" id="cwProductList"></div>
+    </aside>
+
+    <!-- Right Main Pane: Empty Guide OR Product Editor + Unified Media Wall -->
+    <main class="cw-main">
+      <!-- Empty / Welcome State -->
+      <div class="cw-empty" id="cwEmptyState">
+        <div class="cw-empty-card">
+          <div class="cw-empty-icon">📦</div>
+          <h3>产品与素材库工作台</h3>
+          <p>
+            在左侧选择产品以管理多图、视频素材与 BOM 报价参数；<br>
+            所有图片与视频统一在此管理，单据主图可在素材墙中一键切换。
+          </p>
+          <div class="cw-empty-actions">
+            <button class="btn btn-primary" id="cwEmptyNewBtn" type="button">+ 新增产品</button>
+            <button class="btn btn-scan" id="cwEmptyScanBtn" type="button">扫描 product-assets 目录</button>
+            <button class="btn btn-accent" id="cwEmptySampleBtn" type="button">载入组合风扇示例 (DEMO-F05)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Product Editor & Unified Media Wall -->
+      <div class="cw-editor" id="cwEditorPane">
+        <div class="cw-editor-head">
+          <div class="cw-editor-title-wrap">
+            <span class="cw-editor-title" id="prodFormHeading">新建产品</span>
+            <span class="cw-cat-badge" id="cwEditorCatBadge" style="display:none;"></span>
+          </div>
+          <div class="cw-editor-actions">
+            <button class="btn btn-accent" id="cwBtnAddToSheet" type="button">+ 加入单据</button>
+            <button class="btn btn-primary" id="btnSaveProd" type="button">保存产品</button>
+            <button class="btn btn-danger" id="cwBtnDeleteProd" type="button">删除</button>
+          </div>
+        </div>
+
+        <div class="cw-editor-body">
+          <!-- Upper Core: Unified Image & Video Media Wall -->
+          <div class="cw-section-card" id="formMediaSection">
+            <div class="cw-media-toolbar">
+              <div class="cw-media-title-group">
+                <span class="cw-section-title">图片与视频素材墙（<span id="formMediaCount">0</span>）</span>
+                <div class="cw-media-filters" id="cwMediaFilters">
+                  <button class="cw-filter-btn active" data-filter="all" type="button">全部</button>
+                  <button class="cw-filter-btn" data-filter="image" type="button">图片</button>
+                  <button class="cw-filter-btn" data-filter="video" type="button">视频</button>
+                  <button class="cw-filter-btn" data-filter="packaging" type="button">包装</button>
+                </div>
+              </div>
+              <div class="cw-media-actions">
+                <button class="btn btn-primary" id="btnAddFormMedia" type="button">+ 添加图片/视频</button>
+                <button class="btn" id="btnPasteFormMedia" type="button" style="background:#EFF6FF; color:#1D4ED8; border-color:#BFDBFE;" title="直接按 ⌘V 或点击此按钮，快速粘贴微信/截图/Finder 复制的图片或视频">粘贴 (⌘V)</button>
+                <button class="btn" id="btnCopyFormFolderPath" type="button" style="background:#F8FAFC; color:#334155; border-color:#CBD5E1;">复制目录路径</button>
+              </div>
+            </div>
+
+            <div class="cw-media-drop" id="formMediaDropzone">
+              拖拽图片/视频到此处、点击「+ 添加图片/视频」，或直接按 ⌘V 粘贴剪贴板图片/视频（首张图片自动设为单据主图）
+            </div>
+
+            <div class="form-media-guide" id="formMediaPendingGuide" style="display:none;">
+              <span id="formMediaPendingText">已暂存预览，请将原文件放入 product-assets/ 目录以永久保留</span>
+              <button class="pbtn pbtn-xs" id="btnCopyPendingFolderPath" type="button">复制目标目录</button>
+            </div>
+
+            <div class="cw-media-grid" id="formMediaList"></div>
+          </div>
+
+          <!-- Lower Wide Section: Basic Pricing + BOM + Packing -->
+          <div class="cw-section-card">
+            <div class="cw-section-title" style="margin-bottom:12px;">基础报价与规格参数</div>
+            <div class="cw-form-grid-3">
+              <div class="form-field">
+                <label>产品型号 (Art No.) *</label>
+                <input id="fModel" placeholder="如 DEMO-F05">
+              </div>
+              <div class="form-field">
+                <label>产品分类 (如 风扇/灯具/配件)</label>
+                <input id="fCategory" list="categorySuggestions" placeholder="如 风扇 / 灯具 / 配件">
+              </div>
+              <div class="form-field">
+                <label>默认单位</label>
+                <select id="fUnit"></select>
+              </div>
+              <div class="form-field">
+                <label>参考卖价</label>
+                <input id="fPrice" placeholder="如 10.00">
+              </div>
+              <div class="form-field">
+                <label>基础成本 (有标配自动算)</label>
+                <input id="fCost" placeholder="有标配自动算">
+              </div>
+              <div class="form-field">
+                <label>1 CTN =</label>
+                <input id="fPpc" placeholder="如 16">
+              </div>
+              <div class="form-field cw-span-3">
+                <label>素材文件夹 (留空按型号)</label>
+                <input id="fAssetFolder" placeholder="留空自动按型号生成（例如 DEMO-F05 对应 product-assets/DEMO-F05/）">
+              </div>
+            </div>
+
+            <div class="form-field cw-field-gap">
+              <div class="form-label-row">
+                <label for="fDesc">产品描述与规格 (留空则开单时自动按「标配 + 所选选配」逐行生成英文)</label>
+                <button class="pbtn pbtn-ai" id="btnAiDescToEn" type="button" title="调用 DeepSeek AI 将下方中文描述转为规范外贸英文规格">AI 转外贸英文</button>
+              </div>
+              <textarea id="fDesc" rows="3" placeholder="留空即可自动按组合部件生成！如需额外固定英文卖点/材质说明可填在此处..."></textarea>
+            </div>
+          </div>
+
+          <!-- BOM & Optional Add-ons -->
+          <div class="cw-section-card">
+            <div class="comp-head" style="margin-bottom:10px;">
+              <span class="cw-section-title">组合部件（标配算入成本 / 选配开单勾选加价 · 中文备注仅内部可见）</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="pbtn pbtn-ai" id="btnAiCompEnToCn" type="button" title="批量将有英文名但中文备注为空的部件译为中文（无 Key 时使用离线词库）">AI 英→中</button>
+                <button class="pbtn pbtn-ai" id="btnAiCompCnToEn" type="button" title="批量将有中文备注但英文名为空的部件译为外贸英文">AI 中→英</button>
+                <button class="pbtn" id="btnAutoSell" type="button" title="按统一毛利率自动为标配与所有选配计算卖价">按利润率算卖价</button>
+                <button class="pbtn" id="btnAutoDesc" type="button" title="按标配和已勾选选配逐行生成英文描述到上方">生成描述</button>
+                <button class="pbtn pbtn-add" id="btnAddComp" type="button">+ 部件/配件</button>
+              </div>
+            </div>
+            <div id="compList"></div>
+            <div class="cost-summary" id="formCostSummary" style="margin-top:10px; margin-bottom:0;">
+              <span>标配总成本: <b>¥0.00</b></span>
+              <span>参考卖价: <b>¥0.00</b></span>
+              <span>预估毛利: <b>¥0.00 (0%)</b></span>
+            </div>
+          </div>
+
+          <!-- Packing Parameters (PL) -->
+          <div class="cw-section-card">
+            <div class="cw-section-title" style="margin-bottom:12px;">装箱参数（装箱单 PL 用）</div>
+            <div class="cw-form-grid-3">
+              <div class="form-field">
+                <label>单箱毛重 G.W.(kg)</label>
+                <input id="fGw" placeholder="可选，装箱单用">
+              </div>
+              <div class="form-field">
+                <label>单箱净重 N.W.(kg)</label>
+                <input id="fNw" placeholder="可选，装箱单用">
+              </div>
+              <div class="form-field">
+                <label>单箱体积 CBM</label>
+                <input id="fCbm" placeholder="如 0.065">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedicated Factory & Company Assets Pane -->
+      <div class="cw-factory-pane" id="cwFactoryPane">
+        <div class="cw-editor-head">
+          <div class="cw-editor-title-wrap">
+            <span class="cw-editor-title">工厂与公司素材库</span>
+            <span class="cw-path-badge">product-assets/_FACTORY/</span>
+          </div>
+          <div class="cw-editor-actions">
+            <button class="btn btn-scan" id="btnScanFactoryDir" type="button" title="选择 product-assets/_FACTORY 目录批量导入并按文件名自动归类">扫描 _FACTORY 目录</button>
+            <button class="btn btn-primary" id="btnAddFactoryMedia" type="button">+ 添加图片/视频</button>
+            <button class="btn" id="btnPasteFactoryMedia" type="button" style="background:#EFF6FF; color:#1D4ED8; border-color:#BFDBFE;" title="直接按 ⌘V 或点击此按钮，快速粘贴剪贴板中的工厂图片或视频">粘贴 (⌘V)</button>
+            <button class="btn" id="btnCopyFactoryFolderPath" type="button" style="background:#F8FAFC; color:#334155; border-color:#CBD5E1;">复制目录路径</button>
+          </div>
+        </div>
+
+        <div class="cw-editor-body">
+          <div class="cw-section-card">
+            <div class="cw-factory-filter-row">
+              <div class="cw-media-title-group">
+                <span class="cw-section-title">工厂实拍与资质素材墙（<span id="factoryMediaCount">0</span>）</span>
+                <div class="cw-media-filters" id="cwFactoryFilters">
+                  <button class="cw-filter-btn active" data-filter="all" type="button">全部</button>
+                  <button class="cw-filter-btn" data-filter="workshop" type="button">车间生产</button>
+                  <button class="cw-filter-btn" data-filter="warehouse" type="button">仓库库存</button>
+                  <button class="cw-filter-btn" data-filter="qc" type="button">质检测试</button>
+                  <button class="cw-filter-btn" data-filter="loading" type="button">装柜发货</button>
+                  <button class="cw-filter-btn" data-filter="cert" type="button">资质证书</button>
+                  <button class="cw-filter-btn" data-filter="other" type="button">其他</button>
+                </div>
+              </div>
+              <button class="cw-video-only-btn" id="btnFactoryVideoOnly" type="button" aria-pressed="false">仅视频</button>
+            </div>
+
+            <div class="cw-media-drop" id="factoryMediaDropzone">
+              拖拽工厂图片/视频到此处、点击「+ 添加图片/视频」，或直接按 ⌘V 粘贴剪贴板图片/视频（按文件名自动识别场景分类）
+            </div>
+
+            <div class="form-media-guide" id="factoryMediaPendingGuide" style="display:none;">
+              <span id="factoryMediaPendingText">已暂存预览，请将原文件放入 product-assets/_FACTORY/ 目录以永久保留</span>
+              <button class="pbtn pbtn-xs" id="btnCopyFactoryPendingPath" type="button">复制目标目录</button>
+            </div>
+
+            <div class="cw-factory-grid" id="factoryMediaList"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <dialog id="coDlg">
+    <h3>公司设置</h3>
+    <div class="co-grid"></div>
+    <div class="wb-row" style="justify-content:flex-end; margin-top:12px;">
+      <button class="pbtn" id="coCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="coSave" type="button">保存</button>
+    </div>
+  </dialog>
+
+  <section class="today-workspace" id="todayWorkspace" aria-label="今日">
+    <input type="search" id="wbSearch" placeholder="搜型号 / 规格 / 客户 / 单号（⌘K）" autocomplete="off">
+    <div id="wbResults"></div>
+    <div class="wb-row wb-actions">
+      <button class="btn btn-primary" id="btnHomeQuote" type="button">贴询盘 → 报价单</button>
+      <button class="btn btn-ai" id="btnHomeTranslate" type="button">聊天翻译</button>
+    </div>
+    <h3>今天要跟进 <span id="wbCount"></span></h3>
+    <div id="wbList"></div>
+  </section>
+
+  <!-- Fullscreen Two-Pane Customer CRM Workspace (Screen Only) -->
+  <section class="customer-workspace" id="customerWorkspace" aria-label="客户管理">
+    <aside class="cw-sidebar">
+      <div class="cw-side-top">
+        <input type="text" class="drawer-search" id="crmSearch" placeholder="按客户名 / 联系人 / 国家 / 电话 / 地址检索...">
+        <div class="cw-side-actions">
+          <button class="btn btn-primary" id="crmBtnNewCustomer" type="button">+ 新增客户</button>
+          <button class="btn btn-ai" id="btnCrmAiTodo" type="button" title="扫描全库客户跟进与未结清尾款，生成今日外贸待办清单">AI 今日待办</button>
+        </div>
+      </div>
+      <div class="crm-receivable-bar is-clear" id="crmReceivableBar" role="button" tabindex="0" title="点击切换筛选仅看有待收尾款的客户">
+        <span id="crmReceivableText">当前无待收尾款</span>
+        <span class="crm-receivable-tag" id="crmReceivableTag">筛选</span>
+      </div>
+      <div class="cw-cat-tabs" id="crmStageTabs"></div>
+      <div class="cw-prod-list" id="crmCustomerList"></div>
+    </aside>
+
+    <main class="cw-main">
+      <div class="cw-empty" id="crmEmptyState">
+        <div class="cw-empty-card">
+          <div class="cw-empty-icon">👥</div>
+          <h3>客户管理 (CRM) 工作台</h3>
+          <p>
+            集中管理外贸客户档案、跟进时间轴与历史报价单 / PI / 商业发票 / 装箱单；<br>
+            也可直接在单据工作台点击「存记录」自动建档并归档单据。
+          </p>
+          <div class="cw-empty-actions">
+            <button class="btn btn-primary" id="crmEmptyNewBtn" type="button">+ 新增第一个客户</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cw-editor" id="crmEditorPane">
+        <div class="cw-editor-head">
+          <div class="cw-editor-title-wrap">
+            <span class="cw-editor-title" id="crmEditorTitle">新建客户</span>
+            <span class="crm-stage-badge stage-new" id="crmEditorStageBadge">新询盘</span>
+          </div>
+          <div class="cw-editor-actions">
+            <button class="btn btn-ai" id="crmBtnAiDiagnose" type="button" title="汇总客户档案、历史跟进与历史单据，调用 AI 进行成交意向诊断">AI 诊断</button>
+            <button class="btn btn-accent" id="crmBtnUseCustomer" type="button">用此客户开单</button>
+            <button class="btn btn-primary" id="crmBtnSaveCustomer" type="button">保存客户</button>
+            <button class="btn btn-danger" id="crmBtnDeleteCustomer" type="button">删除</button>
+          </div>
+        </div>
+
+        <div class="cw-editor-body">
+          <!-- Block 1: Customer Basic Profile -->
+          <div class="cw-section-card">
+            <div class="cw-section-title" style="margin-bottom:12px;">客户基本档案</div>
+            <div class="cw-form-grid-3">
+              <div class="form-field">
+                <label for="cName">客户 / 公司名称 *</label>
+                <input id="cName" placeholder="如 ABC TRADING">
+              </div>
+              <div class="form-field">
+                <label for="cContact">联系人</label>
+                <input id="cContact" placeholder="如 Mr. John">
+              </div>
+              <div class="form-field">
+                <label for="cCountry">国家 / 地区</label>
+                <input id="cCountry" placeholder="如 尼日利亚 / Nigeria">
+              </div>
+              <div class="form-field">
+                <label for="cPhone">电话 / WhatsApp</label>
+                <input id="cPhone" placeholder="如 +1 555 000 0000">
+              </div>
+              <div class="form-field">
+                <label for="cEmail">邮箱 (Email)</label>
+                <input id="cEmail" placeholder="如 buyer@company.com">
+              </div>
+              <div class="form-field">
+                <label for="cStage">跟进状态</label>
+                <select id="cStage">
+                  <option value="新询盘">新询盘</option>
+                  <option value="已报价">已报价</option>
+                  <option value="待付款">待付款</option>
+                  <option value="已成交">已成交</option>
+                  <option value="老客户">老客户</option>
+                  <option value="暂缓">暂缓</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="cNextFollow">下次跟进日期</label>
+                <input id="cNextFollow" type="date">
+              </div>
+              <div class="form-field">
+                <label for="cForwarder">常用交货地 / 货代仓</label>
+                <input id="cForwarder" list="deliveryPlaces" placeholder="如 Guangzhou Warehouse">
+              </div>
+              <div class="form-field">
+                <label for="cCurrency">常用币种</label>
+                <select id="cCurrency">
+                  <option value="">不限</option>
+                  <option value="CNY">CNY (¥)</option>
+                  <option value="USD">USD ($)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="cAddress">详细地址</label>
+                <input id="cAddress" placeholder="城市、街道、市场或仓库地址">
+              </div>
+              <div class="form-field cw-span-3">
+                <label for="cNotes">客户备注（偏好型号、包装要求、货代唛头等）</label>
+                <textarea id="cNotes" rows="2" placeholder="记录客户长期偏好、唛头要求、价格敏感度等..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Block 1.5: AI Deal Diagnosis Card (Hidden by default) -->
+          <div class="crm-ai-diag-box" id="crmAiDiagBox" aria-live="polite">
+            <div class="crm-ai-diag-head">
+              <div class="crm-ai-diag-title-wrap">
+                <span class="crm-ai-diag-title">AI 客户成交诊断</span>
+                <span class="crm-ai-diag-badge" id="crmAiDiagBadge">深度分析</span>
+              </div>
+              <div class="crm-ai-diag-actions">
+                <button class="btn btn-primary" id="crmBtnSaveDiagFollowup" type="button" disabled>一键存入跟进</button>
+                <button class="pbtn" id="crmBtnCloseAiDiag" type="button" title="收起诊断卡片">关闭</button>
+              </div>
+            </div>
+            <div class="crm-ai-diag-content" id="crmAiDiagContent"></div>
+          </div>
+
+          <!-- Block 2: Follow-up Timeline -->
+          <div class="cw-section-card">
+            <div class="cw-section-title" style="margin-bottom:10px;">客户跟进备注记录（时间轴）</div>
+            <div class="crm-followup-compose">
+              <input id="crmFollowupInput" placeholder="输入跟进内容（如：已发 F05 含太阳能板报价，客户确认下周安排定金），按 Enter 立即保存...">
+              <button class="btn btn-primary" id="crmBtnAddFollowup" type="button">+ 添加跟进</button>
+            </div>
+            <div class="crm-timeline" id="crmFollowupList"></div>
+          </div>
+
+          <!-- Block 3: Historical Document Records -->
+          <div class="cw-section-card">
+            <div class="cw-section-title" style="margin-bottom:10px;">历史报价单 / PI / 商业发票 / 装箱单记录（<span id="crmDocCount">0</span>）</div>
+            <div class="crm-doc-list" id="crmDocList"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Datalists -->
+  <datalist id="deliveryPlaces">
+    <option value="Guangzhou Warehouse">广州货代仓</option>
+    <option value="Yiwu Warehouse">义乌货代仓</option>
+    <option value="Shenzhen Warehouse">深圳货代仓</option>
+    <option value="Factory, China">中国工厂 (EXW)</option>
+    <option value="Ningbo Port">宁波港 (FOB)</option>
+    <option value="Shanghai Port">上海港 (FOB)</option>
+    <option value="Shenzhen Port">深圳港 (FOB)</option>
+    <option value="Guangzhou Port">广州港 (FOB)</option>
+    <option value="Lagos Port, Nigeria">尼日利亚拉各斯港</option>
+    <option value="Jebel Ali Port, Dubai">迪拜杰贝阿里港</option>
+  </datalist>
+
+  <datalist id="tradeUnits">
+    <option value="PCS">PCS (件/个)</option>
+    <option value="SET">SET (套)</option>
+    <option value="CTN">CTN (箱)</option>
+    <option value="BOX">BOX (盒)</option>
+    <option value="PACK">PACK (包)</option>
+    <option value="PAIR">PAIR (双/对)</option>
+    <option value="BAG">BAG (袋)</option>
+    <option value="ROLL">ROLL (卷)</option>
+    <option value="KG">KG (千克)</option>
+    <option value="TON">TON (吨)</option>
+    <option value="M">M (米)</option>
+    <option value="SQM">SQM (平方米)</option>
+    <option value="CBM">CBM (立方米)</option>
+    <option value="DOZ">DOZ (打)</option>
+    <option value="UNIT">UNIT (台/单元)</option>
+    <option value="LOT">LOT (批/项)</option>
+  </datalist>
+
+  <datalist id="categorySuggestions">
+    <option value="风扇"></option>
+    <option value="灯具"></option>
+    <option value="太阳能"></option>
+    <option value="电池"></option>
+    <option value="配件"></option>
+  </datalist>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="imgPicker" accept="image/*" style="display:none;">
+  <input type="file" id="stampPicker" accept="image/*" style="display:none;">
+  <input type="file" id="qrPicker" accept="image/*" style="display:none;">
+  <input type="file" id="backupImportPicker" accept=".json,application/json" style="display:none;">
+  <input type="file" id="dirScannerPicker" webkitdirectory multiple hidden>
+  <input type="file" id="factoryDirScannerPicker" webkitdirectory multiple hidden>
+  <input type="file" id="formMediaPicker" multiple accept="image/*,video/*" hidden>
+  <input type="file" id="factoryMediaPicker" multiple accept="image/*,video/*" hidden>
+  <input type="file" id="modalMediaPicker" multiple accept="image/*,video/*" hidden>
+  <input type="file" id="relocateFilePicker" accept="image/*,video/*" hidden>
+
+  <!-- Pic Slot Product Gallery Popover -->
+  <div class="pic-popover" id="picPopover">
+    <div class="pic-pop-head">
+      <span id="picPopTitle">从产品图库选图</span>
+      <button class="drawer-close" id="btnClosePicPopover" type="button" style="color:#64748B; font-size:16px;">×</button>
+    </div>
+    <div class="pic-pop-grid" id="picPopGrid"></div>
+    <button class="btn" id="btnPicPopUpload" type="button" style="width:100%; justify-content:center;">从电脑上传新图...</button>
+  </div>
+
+  <!-- Media Lightbox & Management Modal (#mediaModal) -->
+  <div class="media-modal-backdrop" id="mediaModal">
+    <div class="media-modal" role="dialog" aria-modal="true" aria-labelledby="mmTitle">
+      <div class="mm-head">
+        <div class="mm-head-left">
+          <span class="mm-title" id="mmTitle">产品素材库</span>
+          <div class="mm-filters" id="mmFilters">
+            <button class="mm-filter-btn active" data-filter="all" type="button">全部</button>
+            <button class="mm-filter-btn" data-filter="image" type="button">图片</button>
+            <button class="mm-filter-btn" data-filter="video" type="button">视频</button>
+          </div>
+        </div>
+        <div class="mm-head-right">
+          <button class="btn btn-primary" id="btnMmAddMedia" type="button">+ 添加图片/视频</button>
+          <button class="drawer-close" id="btnCloseMediaModal" type="button" title="关闭 (Esc)">×</button>
+        </div>
+      </div>
+      <div class="mm-body">
+        <div class="mm-stage-wrap" id="mmStageWrap">
+          <button class="mm-nav-btn mm-nav-prev" id="btnMmPrev" type="button" title="上一项 (←)">‹</button>
+          <div id="mmStageContent" style="display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%;"></div>
+          <button class="mm-nav-btn mm-nav-next" id="btnMmNext" type="button" title="下一项 (→)">›</button>
+        </div>
+        <div class="mm-side" id="mmSide">
+          <div class="mm-meta-card" id="mmMetaCard"></div>
+          <div class="form-field">
+            <label id="mmRoleLabel">素材角色分类</label>
+            <select id="mmRoleSelect">
+              <option value="main">主图</option>
+              <option value="detail">细节图</option>
+              <option value="packaging">包装图</option>
+              <option value="video">视频</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>简短备注 (Title)</label>
+            <input id="mmTitleInput" placeholder="如：正面展示 / 彩盒 / 实拍视频">
+          </div>
+          <div class="mm-actions" id="mmActions"></div>
+        </div>
+      </div>
+      <div class="mm-strip" id="mmStrip"></div>
+    </div>
+  </div>
+
+  <!-- Unmatched Folders Modal for Directory Scan -->
+  <div class="util-modal-backdrop" id="scanUnmatchedModal">
+    <div class="util-modal" role="dialog" aria-modal="true">
+      <div class="util-modal-head">
+        <span>发现未建档的产品素材目录</span>
+        <button class="drawer-close" id="btnCloseUnmatched" type="button">×</button>
+      </div>
+      <div class="util-modal-body">
+        <p style="margin-bottom:8px; color:#475569; line-height:1.5;">
+          以下子目录尚未在产品目录中匹配到对应型号，请勾选需要一键创建产品骨架并关联素材的目录：
+        </p>
+        <div id="scanUnmatchedList"></div>
+      </div>
+      <div class="util-modal-foot">
+        <button class="btn" id="btnSkipUnmatched" type="button" style="background:#F1F5F9; color:#334155; border-color:#CBD5E1;">跳过</button>
+        <button class="btn btn-primary" id="btnCreateUnmatched" type="button">创建勾选的产品</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clipboard Fallback Copy Path Modal -->
+  <div class="util-modal-backdrop" id="copyPathModal">
+    <div class="util-modal" role="dialog" aria-modal="true" style="width:440px;">
+      <div class="util-modal-head">
+        <span>手动复制本地路径（Finder 定位）</span>
+        <button class="drawer-close" id="btnCloseCopyPath" type="button">×</button>
+      </div>
+      <div class="util-modal-body">
+        <p style="margin-bottom:8px; color:#475569; line-height:1.5;">
+          当前环境不支持自动剪贴板写入，请按 <b>⌘C</b> 复制下方路径，然后在 Finder 按 <b>⌘⇧G</b> 粘贴直达：
+        </p>
+        <input id="copyPathInput" readonly style="width:100%; padding:7px 9px; border:1px solid #CBD5E1; border-radius:6px; font-size:12px; background:#F8FAFC; color:#0F172A;">
+      </div>
+      <div class="util-modal-foot">
+        <button class="btn btn-primary" id="btnOkCopyPath" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Quick Picker Modal (#customerPickerModal) -->
+  <div class="util-modal-backdrop" id="customerPickerModal">
+    <div class="util-modal" role="dialog" aria-modal="true" aria-labelledby="custPickerTitle" style="width:520px;">
+      <div class="util-modal-head">
+        <span id="custPickerTitle">选择客户填入单据</span>
+        <button class="drawer-close" id="btnCloseCustPicker" type="button">×</button>
+      </div>
+      <div class="util-modal-body">
+        <input class="drawer-search" id="custPickerSearch" placeholder="搜索客户名称 / 国家 / 联系人 / 电话..." style="width:100%;">
+        <div class="crm-picker-list" id="custPickerList"></div>
+      </div>
+      <div class="util-modal-foot">
+        <button class="btn btn-accent" id="btnPickerGoCrm" type="button" style="margin-right:auto;">↗ 去客户管理新建</button>
+        <button class="btn" id="btnCancelCustPicker" type="button" style="background:#F1F5F9; color:#334155; border-color:#CBD5E1;">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- English Product Catalog PDF Export Modal (#catalogExportModal) -->
+  <div class="util-modal-backdrop" id="catalogExportModal">
+    <div class="util-modal" role="dialog" aria-modal="true" aria-labelledby="catalogExportTitle" style="width:680px;">
+      <div class="util-modal-head">
+        <span id="catalogExportTitle">导出英文产品电子画册 PDF（Catalog）</span>
+        <button class="drawer-close" id="btnCloseCatalogExport" type="button">×</button>
+      </div>
+      <div class="util-modal-body">
+        <div class="cat-exp-settings">
+          <div class="form-field">
+            <label for="catTitleInput">画册主标题 (英文)</label>
+            <input id="catTitleInput" value="PRODUCT CATALOG" placeholder="PRODUCT CATALOG">
+          </div>
+          <div class="form-field">
+            <label for="catSubtitleInput">副标题 / 公司英文名</label>
+            <input id="catSubtitleInput" value="" placeholder="Your Company Name">
+          </div>
+          <div class="form-field">
+            <label for="catCurrencySelect">报价币种（USD 按当前汇率折算）</label>
+            <select id="catCurrencySelect">
+              <option value="CNY" selected>CNY (¥)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
+          <label class="cat-exp-check-row" for="catShowPrice">
+            <input type="checkbox" id="catShowPrice" checked>
+            <span>显示参考报价（绝不含内部成本/毛利/中文备注）</span>
+          </label>
+        </div>
+
+        <div class="cat-exp-list-bar">
+          <span>勾选要收录的产品（<b id="catSelectedCount">0</b>/<span id="catTotalCount">0</span>）</span>
+          <div style="display:flex; gap:6px;">
+            <button class="pbtn" id="catSelectAllBtn" type="button">全选</button>
+            <button class="pbtn" id="catDeselectAllBtn" type="button">取消全选</button>
+          </div>
+        </div>
+        <div class="cat-exp-list" id="catExportProductList"></div>
+      </div>
+      <div class="util-modal-foot">
+        <button class="btn" id="btnCancelCatalogExport" type="button" style="background:#F1F5F9; color:#334155; border-color:#CBD5E1;">取消</button>
+        <button class="btn btn-primary" id="btnPrintCatalogPdf" type="button">导出画册 PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shipping Mark Generator Modal (#shippingMarkModal) -->
+  <div class="util-modal-backdrop" id="shippingMarkModal">
+    <div class="util-modal" role="dialog" aria-modal="true" aria-labelledby="shippingMarkTitle" style="width:860px;">
+      <div class="util-modal-head">
+        <span id="shippingMarkTitle">生成外箱麦头（Shipping Mark）发工厂</span>
+        <button class="drawer-close" id="btnCloseShippingMark" type="button">×</button>
+      </div>
+      <div class="util-modal-body">
+        <div class="sm-modal-grid">
+          <div class="sm-pane">
+            <div class="sm-pane-head">
+              <span>正唛 &amp; 侧唛文本（可直接微调编辑）</span>
+              <button class="pbtn" id="btnResetShippingMark" type="button" title="按当前单据内容重新生成">重置为单据内容</button>
+            </div>
+            <textarea id="smText" spellcheck="false"></textarea>
+          </div>
+          <div class="sm-pane">
+            <div class="sm-pane-head">
+              <span>印刷级麦头实时预览（黑框白底）</span>
+            </div>
+            <div class="sm-preview-wrap">
+              <div class="sm-preview-card" id="smPreviewCard"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="util-modal-foot">
+        <button class="btn" id="btnCancelShippingMark" type="button" style="background:#F1F5F9; color:#334155; border-color:#CBD5E1; margin-right:auto;">关闭</button>
+        <button class="btn btn-accent" id="btnCopyShippingMark" type="button">一键复制麦头文本</button>
+        <button class="btn btn-primary" id="btnDownloadShippingMarkPng" type="button">下载高清麦头图 (PNG)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DeepSeek / OpenAI Compatible AI Assistant Modal (#aiModal) -->
+  <div class="ai-modal-backdrop" id="aiModal">
+    <div class="ai-modal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+      <div class="ai-modal-head">
+        <div class="ai-head-left">
+          <span class="ai-head-title" id="aiModalTitle">AI 外贸助手（DeepSeek / OpenAI 兼容）</span>
+          <span class="ai-status-pill" id="aiConfigStatusBadge">未配置 Key</span>
+        </div>
+        <button class="drawer-close" id="btnCloseAiModal" type="button" title="关闭 (Esc)">×</button>
+      </div>
+
+      <div class="ai-tabs" role="tablist" aria-label="AI 助手功能区">
+        <button class="ai-tab-btn" type="button" data-ai-tab="translate" role="tab">聊天翻译</button>
+        <button class="ai-tab-btn" type="button" data-ai-tab="parse" role="tab">智能填单</button>
+        <button class="ai-tab-btn active" type="button" data-ai-tab="reply" role="tab">发客户话术</button>
+        <button class="ai-tab-btn" type="button" data-ai-tab="audit" role="tab">整单英文体检</button>
+        <button class="ai-tab-btn" type="button" data-ai-tab="advisor" role="tab">经营参谋</button>
+        <button class="ai-tab-btn" type="button" data-ai-tab="settings" role="tab">DeepSeek 设置与术语表</button>
+      </div>
+
+      <div class="ai-modal-body">
+        <div class="ai-pane" id="aiPaneTranslate" data-ai-pane="translate">
+          <div class="tr-block">
+            <b>客户说的话 → 中文</b>
+            <textarea id="trIn" class="ai-parse-textarea" rows="4" placeholder="粘贴客户发来的原话"></textarea>
+            <button class="btn btn-ai" id="btnTrIn" type="button">看懂它</button>
+            <div id="trInResult" class="tr-result"></div>
+          </div>
+          <div class="tr-block">
+            <b>我要说的中文 → 英文</b>
+            <textarea id="trOut" class="ai-parse-textarea" rows="3" placeholder="用中文写你想回复的话"></textarea>
+            <button class="btn btn-ai" id="btnTrOut" type="button">翻成英文</button>
+            <textarea id="trOutResult" class="ai-parse-textarea" rows="4" placeholder="英文译文（可改）"></textarea>
+            <div id="trBack" class="tr-result"></div>
+            <button class="pbtn" id="btnTrCopy" type="button">复制英文</button>
+          </div>
+        </div>
+
+        <!-- Tab 0: Smart Order Parser -->
+        <div class="ai-pane" id="aiPaneParse" data-ai-pane="parse">
+          <div class="ai-summary-card">
+            粘贴客户的 WhatsApp / 微信聊天记录（支持中英文混杂），AI 将自动提取客户信息、贸易条款与商品明细，并自动匹配产品库参数。
+          </div>
+          <textarea id="aiParseInput" class="ai-parse-textarea" rows="5" placeholder='粘贴客户的 WhatsApp / 微信聊天记录（支持中英文混杂），例如："Hi, I want 200 pcs DEMO-01 oscillating fan with 2x 12000mAh battery, ship to Guangzhou warehouse, company ABC Trading, tel +234..."'></textarea>
+          <div class="ai-controls-row" style="justify-content:space-between;">
+            <span style="font-size:11.5px; color:#64748B;">提示：解析后可先核对预览，再决定是否填入当前单据。</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="btn" id="btnAiClearParse" type="button" style="background:#F8FAFC; color:#475569; border-color:#CBD5E1;">清空</button>
+              <button class="btn btn-ai" id="btnAiParseOrder" type="button">AI 智能解析</button>
+            </div>
+          </div>
+          <div class="ai-parse-preview" id="aiParsePreview">
+            <div class="ai-parse-empty">粘贴聊天记录并点击「AI 智能解析」后，识别到的客户、条款与商品清单将显示在这里。</div>
+          </div>
+          <div class="ai-controls-row" style="justify-content:flex-end;">
+            <button class="btn btn-accent" id="btnAiApplyOrder" type="button" disabled>一键填入当前单据</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Customer Reply Generator -->
+        <div class="ai-pane active" id="aiPaneReply" data-ai-pane="reply">
+          <div class="ai-summary-card" id="aiDocSummaryPreview">正在读取当前单据信息...</div>
+          <div class="ai-controls-row">
+            <label for="aiReplyStyle" style="font-weight:700; color:#334155;">话术风格：</label>
+            <select id="aiReplyStyle">
+              <option value="whatsapp">WhatsApp 简短跟单</option>
+              <option value="email">正式商务邮件</option>
+              <option value="followup">催款/确认提醒</option>
+            </select>
+            <input id="aiReplyNote" style="flex:1; min-width:180px;" placeholder="可选补充要求，如：提醒客户本周五前付定金以便安排生产">
+            <button class="btn btn-ai" id="btnAiGenReply" type="button">生成发客户话术</button>
+          </div>
+          <div class="ai-output-grid">
+            <div class="ai-output-box">
+              <div class="ai-output-head">
+                <span>英文话术（可直接修改后发送）</span>
+                <button class="pbtn pbtn-ai" id="btnAiCopyReply" type="button">一键复制英文</button>
+              </div>
+              <textarea id="aiReplyEn" rows="6" placeholder="点击「生成发客户话术」，AI 将结合当前单据金额、贸易术语与付款方式生成英文沟通话术..."></textarea>
+            </div>
+            <div class="ai-output-box">
+              <div class="ai-output-head">
+                <span>中文大意对照（方便老板核对）</span>
+              </div>
+              <div class="ai-cn-box" id="aiReplyCn">生成后将在此显示中文大意对照。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Full Document English Audit -->
+        <div class="ai-pane" id="aiPaneAudit" data-ai-pane="audit">
+          <div class="ai-summary-card">
+            将自动抓取当前单据的 <b>客户信息区、商品描述列、运费/定金标签及全部条款备注</b>，检查是否存在残余中文、拼写错误、不地道中式英文或贸易术语/运费条款冲突。
+          </div>
+          <div class="ai-controls-row">
+            <button class="btn btn-ai" id="btnAiRunAudit" type="button">开始整单检查</button>
+            <span style="font-size:11.5px; color:#64748B;">提示：不会自动修改原单据，仅列出问题与建议修改的规范英文。</span>
+          </div>
+          <div class="ai-audit-box" id="aiAuditResult" style="min-height:180px; max-height:360px;">点击「开始整单检查」后，检查结果将逐条显示在这里。</div>
+        </div>
+
+        <!-- Tab 4: AI Business Advisor (Daily To-Do & Product Profit Analysis) -->
+        <div class="ai-pane" id="aiPaneAdvisor" data-ai-pane="advisor">
+          <div class="ai-summary-card">
+            外贸老板经营参谋（由复杂推理模型驱动）：可一键扫描全库客户与未结清尾款生成「今日外贸待办」，或结合产品库成本/卖价/选配与历史报价成交频次进行「产品利润与选品分析」。
+          </div>
+          <div class="ai-controls-row">
+            <button class="btn btn-ai" id="btnAiGenTodo" type="button">生成今日外贸待办</button>
+            <button class="btn btn-ai" id="btnAiAnalyzeProducts" type="button">分析产品利润与选品</button>
+          </div>
+          <div class="ai-output-box">
+            <div class="ai-output-head">
+              <span id="aiBizResultTitle">分析结果（点击上方按钮开始）</span>
+              <button class="pbtn pbtn-ai" id="btnAiCopyBiz" type="button">一键复制结果</button>
+            </div>
+            <div class="ai-audit-box" id="aiBizResult" style="min-height:200px; max-height:380px;">选择「生成今日外贸待办」或「分析产品利润与选品」后，完整分析建议将显示在这里。</div>
+          </div>
+        </div>
+
+        <!-- Tab 5: DeepSeek Settings & Trade Glossary -->
+        <div class="ai-pane" id="aiPaneSettings" data-ai-pane="settings">
+          <div class="ai-settings-grid">
+            <div class="ai-field">
+              <label for="aiProviderSelect">服务商预设</label>
+              <select id="aiProviderSelect">
+                <option value="deepseek">DeepSeek 官方（deepseek-chat）</option>
+                <option value="dashscope">通义千问 DashScope（qwen-turbo）</option>
+                <option value="siliconflow">硅基流动 SiliconFlow（Qwen2.5-7B-Instruct）</option>
+                <option value="custom">自定义 OpenAI 兼容接口</option>
+              </select>
+            </div>
+            <div class="ai-field">
+              <label for="aiModelInput">快速模型（翻译 / 描述等轻量任务）</label>
+              <div class="ai-key-wrap">
+                <input id="aiModelInput" placeholder="如 deepseek-flash">
+                <button class="pbtn" id="btnAiFetchModels" type="button" style="white-space:nowrap;" title="根据上方 API 地址与 Key 自动拉取可用模型列表">获取模型</button>
+              </div>
+              <select id="aiModelSelect" style="display:none; margin-top:5px;" title="选择快速模型"></select>
+            </div>
+            <div class="ai-field full">
+              <label for="aiModelProInput">复杂模型（智能填单 / 写话术 / 整单体检 · 留空则共用快速模型）</label>
+              <input id="aiModelProInput" placeholder="如 deepseek-v4-pro（留空默认使用上方快速模型）">
+              <select id="aiModelProSelect" style="display:none; margin-top:5px;" title="选择复杂模型"></select>
+            </div>
+            <div class="ai-field full">
+              <label for="aiBaseUrlInput">API 接口地址（Chat Completions URL）</label>
+              <input id="aiBaseUrlInput" placeholder="https://api.deepseek.com/chat/completions">
+            </div>
+            <div class="ai-field full">
+              <label for="aiApiKeyInput">API Key</label>
+              <div class="ai-key-wrap">
+                <input id="aiApiKeyInput" type="password" autocomplete="off" placeholder="sk-...">
+                <button class="pbtn" id="btnToggleAiKey" type="button">显示</button>
+              </div>
+            </div>
+            <div class="ai-field full">
+              <div class="form-label-row">
+                <label for="aiGlossaryInput">专属外贸术语表（每次调用 AI 时自动附加到 System Prompt）</label>
+                <button class="pbtn" id="btnResetAiGlossary" type="button">恢复默认术语表</button>
+              </div>
+              <textarea id="aiGlossaryInput" rows="7" placeholder="每行一条：中文 = 英文"></textarea>
+            </div>
+          </div>
+
+          <div class="ai-security-note">
+            安全提示：API Key 仅保存在本机浏览器的 <code>localStorage（trade_ai_config_v1）</code> 中，绝不会写入单据草稿、IndexedDB 或 JSON 备份文件。
+          </div>
+
+          <div class="ai-settings-actions">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn" id="btnAiTestConn" type="button" style="background:#F8FAFC; color:#1E293B; border-color:#CBD5E1;">测试连接</button>
+              <span class="ai-test-status" id="aiTestStatus"></span>
+            </div>
+            <button class="btn btn-ai" id="btnAiSaveSettings" type="button">保存设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- A4 Printable Sheet -->
+  <div class="sheet mode-PI" id="piSheet">
+
+    <!-- Header with Custom Logo -->
+    <div class="header">
+      <div class="brand-wrap">
+        <div class="logo-box"><svg viewBox="0 0 64 64" width="48" height="48"><polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="#162E52"/></svg>
+        </div>
+        <div>
+          <div class="company-name" contenteditable="true" data-field="sellerName" data-placeholder="Seller Company Name"></div>
+          <div class="company-meta" contenteditable="true" data-field="sellerMeta" data-placeholder="Address | Contact | Tel"></div>
+        </div>
+      </div>
+      <div class="doc-title-wrap">
+        <div class="doc-title" contenteditable="true" data-field="docTitle" id="docTitleEl">PROFORMA INVOICE</div>
+        <div class="doc-subtitle" id="docSubtitleEl">SALES CONFIRMATION</div>
+      </div>
+    </div>
+
+    <!-- Buyer & Document Info -->
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="box-title">
+          <span>BUYER / CONSIGNEE</span>
+          <div class="buyer-mini-acts">
+            <button class="btn-mini" id="btnPickCustomer" type="button" title="从客户管理中快速选择并填入客户信息">选客户</button>
+            <button class="btn-mini btn-mini-accent" id="btnArchiveDocRecord" type="button" title="将当前单据快照归档保存到该客户的历史单据记录">存记录</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div class="kv"><div class="kv-k">Buyer:</div><div class="kv-v strong" contenteditable="true" data-field="buyerName" data-placeholder="Enter buyer / company name"></div></div>
+          <div class="kv"><div class="kv-k">Address:</div><div class="kv-v" contenteditable="true" data-field="buyerAddr" data-placeholder="Enter city, country"></div></div>
+          <div class="kv"><div class="kv-k">Tel / WhatsApp:</div><div class="kv-v" contenteditable="true" data-field="buyerTel" data-placeholder="Enter phone / WhatsApp"></div></div>
+        </div>
+      </div>
+      <div class="info-box right-box">
+        <div class="box-title">
+          <span id="infoRightTitle">INVOICE / S/C DETAILS</span>
+          <div class="doc-mini-acts">
+            <button class="btn-mini" id="btnConvertToCI" type="button" title="保留当前客户与商品，一键转为商业发票 (CI)">转 CI</button>
+            <button class="btn-mini" id="btnConvertToPL" type="button" title="保留当前客户与商品，一键转为装箱单 (PL)">转 PL</button>
+            <button class="btn-mini" id="btnOpenShippingMark" type="button" title="根据当前单据生成英文外箱麦头（正唛/侧唛）发工厂">箱唛</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div class="kv">
+            <div class="kv-k" id="docNoLabel">PI / S/C No.:</div>
+            <div class="kv-v strong">
+              <span contenteditable="true" data-field="piNo" id="piNoSpan" data-placeholder="e.g. DEMO-20261213-01" style="flex:1;"></span>
+              <button class="btn-mini" id="btnGenNo" type="button" title="按当天日期自动生成递增单号">自动编号</button>
+            </div>
+          </div>
+          <div class="kv"><div class="kv-k">Date:</div><div class="kv-v" contenteditable="true" data-field="piDate" data-placeholder="YYYY-MM-DD"></div></div>
+          <div class="kv">
+            <div class="kv-k">Trade Term:</div>
+            <div class="kv-v">
+              <b id="tradeTermDisplay">DAP Guangzhou Warehouse</b>
+              <span class="col-price">|</span>
+              <b id="currencyLabel" class="col-price">CNY (¥)</b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-clause" contenteditable="true" data-field="introClause" id="introClauseEl">
+      The undersigned Sellers and Buyers have agreed to close the following transactions according to the terms and conditions stipulated below:
+    </div>
+
+    <!-- Items Table -->
+    <table class="items" id="itemsTable">
+      <thead>
+        <tr>
+          <th style="width: 4%;">No.</th>
+          <th style="width: 13%;">Art No. / Pic</th>
+          <th style="width: 24.5%;">Description &amp; Specifications</th>
+          <th class="col-pack" style="width: 13%;">Packing<br>(1 CTN)</th>
+          <th style="width: 8%;">Qty</th>
+          <th style="width: 8.5%;">Unit</th>
+          <!-- Price Columns (PI / QT / CI) -->
+          <th class="col-price" style="width: 12%;">Unit Price<br>(<span class="cur-code">CNY</span>)</th>
+          <th class="col-price" style="width: 14%;">Amount<br>(<span class="cur-code">CNY</span>)</th>
+          <!-- Packing List Columns (PL only) -->
+          <th class="col-pl" style="width: 9%;">G.W.<br>(kg)</th>
+          <th class="col-pl" style="width: 9%;">N.W.<br>(kg)</th>
+          <th class="col-pl" style="width: 9%;">Volume<br>(CBM)</th>
+          <th class="col-action">操作</th>
+        </tr>
+      </thead>
+      <tbody id="itemsBody"></tbody>
+      <tfoot>
+        <tr class="freight-row empty-freight" id="freightRow">
+          <td colspan="7" class="r" id="freightLabelCell">
+            <span contenteditable="true" data-field="freightLabel">Freight / Domestic Shipping</span>
+          </td>
+          <td class="r col-price">
+            <input class="cell-input num-input bold" id="freightInput" placeholder="0.00" value="">
+          </td>
+          <td class="col-action"></td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3" class="r">TOTAL (<span id="totalTerm">DAP GUANGZHOU WAREHOUSE</span>)</td>
+          <td class="c col-pack" id="totalCtns"></td>
+          <td class="r" id="totalQty">0</td>
+          <td class="c" id="totalQtyUnit">PCS</td>
+          <td class="r col-price"><span class="cur-code">CNY</span></td>
+          <td class="r col-price" id="grandTotal">¥0.00</td>
+          <td class="r col-pl" id="totalGw">0.00</td>
+          <td class="r col-pl" id="totalNw">0.00</td>
+          <td class="r col-pl" id="totalCbm">0.000</td>
+          <td class="col-action"></td>
+        </tr>
+        <tr class="deposit-row empty-deposit" id="depositRow">
+          <td colspan="7" class="r" id="depositLabelCell">
+            <span contenteditable="true" data-field="depositLabel">Less: Deposit Paid</span>
+          </td>
+          <td class="r col-price">
+            <input class="cell-input num-input bold" id="depositInput" placeholder="0.00 (可选)" value="">
+          </td>
+          <td class="col-action"></td>
+        </tr>
+        <tr class="balance-row empty-deposit" id="balanceRow">
+          <td colspan="7" class="r" id="balanceLabelCell">BALANCE DUE (<span class="cur-code">CNY</span>)</td>
+          <td class="r col-price" id="balanceDue">¥0.00</td>
+          <td class="col-action"></td>
+        </tr>
+        <tr class="words-row">
+          <td colspan="8" class="l" id="wordsCell">
+            <span class="words-label" id="wordsLabel">TOTAL AMOUNT IN WORDS:</span>
+            <span class="words-value" id="amountInWords">SAY CNY ZERO ONLY</span>
+          </td>
+          <td class="col-action"></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <!-- Remarks & Terms -->
+    <div class="section-box">
+      <div class="box-title">REMARKS &amp; TERMS</div>
+      <ul class="terms-list">
+        <li id="paymentTermRow"><b>• Payment Terms:</b> <span contenteditable="true" data-field="termPayment" id="termPaymentSpan">100% prepayment by T/T, Alipay, XTransfer, or buyer's designated Chinese agent/freight forwarder before shipment.</span></li>
+        <li><b>• Trade Term &amp; Delivery:</b> <span id="termDeliverySpan">DAP — Delivery to / at Guangzhou Warehouse.</span></li>
+        <li><b>• Lead Time:</b> <span contenteditable="true" data-field="termLeadTime">Within 10–15 working days after receiving payment.</span></li>
+        <li><b>• Packaging &amp; Origin:</b> <span contenteditable="true" data-field="termPacking">Standard export carton packaging &nbsp;|&nbsp; Country of Origin: China</span></li>
+        <li id="validityTermRow"><b>• Validity:</b> <span id="termValiditySpan">This document is valid for 7 days from the date of issue.</span></li>
+      </ul>
+    </div>
+
+    <!-- Bottom Grid: Bank Details + Optional Payment QR + Signature -->
+    <div class="bottom-grid">
+      <div class="bank-box">
+        <div class="box-title">BANK / PAYMENT DETAILS</div>
+        <div class="box-body">
+          <div class="kv"><div class="kv-k">Account Name:</div><div class="kv-v strong" contenteditable="true" data-field="bankAccName"></div></div>
+          <div class="kv"><div class="kv-k">Account No.:</div><div class="kv-v" contenteditable="true" data-field="bankAccNo"></div></div>
+          <div class="kv"><div class="kv-k">Bank Name:</div><div class="kv-v" contenteditable="true" data-field="bankName"></div></div>
+          <div class="kv"><div class="kv-k">SWIFT / Code:</div><div class="kv-v" contenteditable="true" data-field="bankCode"></div></div>
+          <div class="kv"><div class="kv-k">Bank Address:</div><div class="kv-v" contenteditable="true" data-field="bankAddr"></div></div>
+        </div>
+      </div>
+
+      <div class="qr-box empty-qr" id="qrBox">
+        <div class="box-title">PAYMENT QR</div>
+        <div class="qr-body">
+          <div class="qr-slot" id="qrSlot" title="可选：点击上传微信/支付宝收款码（未上传时打印自动隐藏）">
+            <span id="qrPlaceholder">可选上传<br>收款二维码</span>
+            <button class="pic-clear" id="qrClear" type="button" title="移除二维码">×</button>
+          </div>
+          <div class="qr-caption" contenteditable="true" data-field="qrCaption" data-placeholder="Alipay / WeChat Pay">Alipay / WeChat Pay</div>
+        </div>
+      </div>
+
+      <div class="sig-box">
+        <div class="box-title">SELLER SIGNATURE &amp; STAMP</div>
+        <div class="sig-body">
+          <div class="bold" contenteditable="true" data-field="sellerSign"></div>
+          <div class="stamp-slot" id="stampSlot" title="点击上传电子印章或签名图片">
+            <span id="stampPlaceholder">点击上传电子印章 / 签名</span>
+            <button class="pic-clear" id="stampClear" type="button" title="移除印章">×</button>
+          </div>
+          <div class="sig-line" contenteditable="true" data-field="sigLine">Authorized Signature &amp; Date</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Printable English Product Catalog Area (Only visible in print-catalog-mode) -->
+  <div id="catalogPrintArea" class="cat-print-sheet" aria-hidden="true"></div>
+
+  <!-- Internal Profit Calculator Panel (Screen Only, NEVER Printed to PDF) -->
+  <div class="profit-panel" id="profitPanel">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="profit-badge">内部保密 · 导出PDF自动隐藏</span>
+      <span>本单利润速算</span>
+    </div>
+    <div class="profit-metrics">
+      <span>货品销售额: <b id="pmRevenue">¥0.00</b></span>
+      <span>货品总成本: <b id="pmCost">¥0.00</b></span>
+      <span>预估毛利: <b id="pmProfit" class="pm-good">¥0.00 (0.0%)</b></span>
+    </div>
+  </div>
+
+  <div class="print-tip">
+    提示：点击「快速选品」或切换到「产品与素材库」管理产品、多图视频与标配/选配部件，开单时勾选配件即可自动算价；所有成本与利润数据仅屏幕可见，导出 PDF 自动隐藏。
+  </div>
+
+<script src="workbench.js"></script>
+  <script src="extension.js"></script>
+</body>
+</html>

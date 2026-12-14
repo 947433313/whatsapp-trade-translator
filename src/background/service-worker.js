@@ -279,3 +279,8 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (!tab || !tab.id || !tab.url || !tab.url.startsWith("https://web.whatsapp.com/")) return;
   chrome.tabs.sendMessage(tab.id, { type: "RUN_TRANSLATION" });
 });
+
+// 点扩展图标打开工作台（测试环境没有 chrome.action，跳过）
+chrome.action?.onClicked.addListener(() => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("workbench/index.html") });
+});

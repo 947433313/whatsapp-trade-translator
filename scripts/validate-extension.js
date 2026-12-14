@@ -15,6 +15,9 @@ const requiredFiles = [
   "options/options.html",
   "options/options.js",
   "options/options.css",
+  "workbench/index.html",
+  "workbench/workbench.js",
+  "workbench/extension.js",
   "README.md"
 ];
 
