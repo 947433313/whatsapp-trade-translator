@@ -1,14 +1,10 @@
 #wgtt-action-bar {
-  position: absolute;
-  right: 4px;
+  position: relative;
   bottom: 4px;
-  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 4px;
-  height: 28px;
-  pointer-events: none;
+  height: 32px;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -16,94 +12,48 @@
   min-width: 0;
 }
 
-#wgtt-translate-button {
+#wgtt-action-bar button {
   position: static;
-  width: 28px;
-  min-width: 0;
-  height: 28px;
-  padding: 0;
-  border: 1px solid rgba(194, 255, 247, 0.16);
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
   border-radius: 8px;
-  background: rgba(15, 118, 110, 0.86);
-  color: #ffffff;
-  font: 700 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: none;
-  cursor: pointer;
-  pointer-events: auto;
+  background: transparent;
+  color: #111b21;
+  font: 500 13px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   white-space: nowrap;
-  transition: background 150ms ease, transform 150ms ease;
-}
-
-#wgtt-translate-all-button {
-  position: static;
-  width: 52px;
-  min-width: 0;
-  height: 28px;
-  padding: 0;
-  border: 1px solid rgba(194, 255, 247, 0.16);
-  border-radius: 8px;
-  background: rgba(8, 145, 178, 0.84);
-  color: #ffffff;
-  font: 700 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: none;
   cursor: pointer;
-  pointer-events: auto;
-  white-space: nowrap;
-  transition: background 150ms ease, transform 150ms ease;
+  transition: background 150ms ease;
 }
 
-#wgtt-cancel-all-button {
-  position: static;
-  width: 52px;
-  min-width: 0;
-  height: 28px;
-  padding: 0;
-  border: 1px solid rgba(230, 243, 240, 0.16);
-  border-radius: 8px;
-  background: rgba(75, 85, 99, 0.86);
-  color: #ffffff;
-  font: 700 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: none;
-  cursor: pointer;
-  pointer-events: auto;
-  white-space: nowrap;
-  transition: background 150ms ease, transform 150ms ease;
+#wgtt-action-bar button:hover { background: #f0f2f5; }
+#wgtt-action-bar #wgtt-translate-button { background: #0f766e; color: #ffffff; font-weight: 700; }
+#wgtt-action-bar #wgtt-translate-button:hover { background: #115e59; }
+#wgtt-action-bar button:focus-visible { outline: 2px solid #0f766e; outline-offset: 1px; }
+#wgtt-action-bar button:disabled { cursor: wait; opacity: 0.6; }
+
+.wgtt-more-menu {
+  position: absolute;
+  right: 0;
+  bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 150px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
 }
 
-#wgtt-translate-button:hover {
-  background: #115e59;
-  transform: translateY(-1px);
-}
-
-#wgtt-translate-all-button:hover {
-  background: #164e63;
-  transform: translateY(-1px);
-}
-
-#wgtt-cancel-all-button:hover {
-  background: #374151;
-  transform: translateY(-1px);
-}
-
-#wgtt-translate-button:focus-visible,
-#wgtt-translate-all-button:focus-visible,
-#wgtt-cancel-all-button:focus-visible,
-.wgtt-material-trigger:focus-visible {
-  outline: 2px solid #b5fff1;
-  outline-offset: 2px;
-}
-
-#wgtt-translate-button:disabled,
-#wgtt-translate-all-button:disabled,
-#wgtt-cancel-all-button:disabled {
-  cursor: wait;
-  opacity: 0.72;
-}
+#wgtt-action-bar:not([data-more="true"]) .wgtt-more-menu { display: none; }
+#wgtt-action-bar .wgtt-more-menu button { text-align: left; }
 
 #wgtt-status {
   position: absolute;
   right: 0;
-  bottom: 36px;
+  bottom: 44px;
   width: max-content;
   max-width: min(330px, calc(100vw - 32px));
   min-height: 0;
@@ -140,89 +90,25 @@ footer:has(> #wgtt-material-dock) {
 #wgtt-material-dock {
   position: absolute;
   right: min(86px, 5vw);
-  top: -40px;
+  top: -44px;
   z-index: 2147483646;
-  width: 180px;
-  height: 36px;
+  width: max-content;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 3px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(11, 20, 26, 0.12);
   pointer-events: auto;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.wgtt-material-rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 36px;
-  border-radius: 11px;
-  background: rgba(28, 42, 40, 0.62);
-  backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 1px rgba(226, 247, 242, 0.18), 0 3px 12px rgba(0, 0, 0, 0.18);
-  transition: background 150ms ease;
-}
-
-#wgtt-material-dock[data-hover="true"] .wgtt-material-rail,
-#wgtt-material-dock[data-open="true"] .wgtt-material-rail {
-  background: rgba(28, 42, 40, 0.74);
-}
-
-.wgtt-material-trigger {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  width: 28px;
-  min-width: 0;
-  border: 1px solid rgba(194, 255, 247, 0.16);
-  border-radius: 8px;
-  background: rgba(15, 118, 110, 0.86);
-  color: #ffffff;
-  font: 800 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: none;
-  cursor: pointer;
-  transition: transform 150ms ease, background 150ms ease;
-}
-
-.wgtt-material-trigger::before {
-  content: "";
-  width: 14px;
-  height: 14px;
-  border-radius: 2px;
-  background:
-    linear-gradient(#cffff7 0 0) 0 0 / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 5px 0 / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 10px 0 / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 0 5px / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 5px 5px / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 10px 5px / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 0 10px / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 5px 10px / 3px 3px no-repeat,
-    linear-gradient(#cffff7 0 0) 10px 10px / 3px 3px no-repeat;
-}
-
-.wgtt-material-trigger:hover {
-  background: #115e59;
-  transform: translateY(-1px);
-}
+.wgtt-material-rail,
+.wgtt-material-actions-slot { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .wgtt-material-rail,
-  .wgtt-material-trigger,
-  #wgtt-translate-button,
-  #wgtt-translate-all-button,
-  #wgtt-cancel-all-button {
-    transition: none;
-  }
-
-  .wgtt-material-trigger:hover,
-  #wgtt-translate-button:hover,
-  #wgtt-translate-all-button:hover,
-  #wgtt-cancel-all-button:hover {
-    transform: none;
-  }
+  #wgtt-action-bar button { transition: none; }
 }
 
 .wgtt-material-panel {
@@ -507,11 +393,6 @@ footer:has(> #wgtt-material-dock) {
 .wgtt-message-translation { cursor: pointer; }
 .wgtt-message-translation:not([data-open]) .wgtt-message-translation-line--reading { display: none; }
 .wgtt-message-translation:not([data-open]) .wgtt-message-translation-line--precise::after { content: "  ▾"; opacity: 0.6; }
-
-/* 全文译、全取消收进「⋯」 */
-#wgtt-action-bar:not([data-more="true"]) #wgtt-translate-all-button,
-#wgtt-action-bar:not([data-more="true"]) #wgtt-cancel-all-button { display: none; }
-#wgtt-more-button { pointer-events: auto; cursor: pointer; border: 0; border-radius: 6px; width: 28px; height: 24px; background: #475569; color: #ffffff; }
 
 #wgtt-draft-review { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 48px); z-index: 2147483646; padding: 10px 12px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); font: 13px/1.5 system-ui, -apple-system, sans-serif; max-height: 40vh; overflow: auto; }
 #wgtt-draft-review p { display: flex; gap: 8px; margin: 0 0 6px; white-space: pre-wrap; }

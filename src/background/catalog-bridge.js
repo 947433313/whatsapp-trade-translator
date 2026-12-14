@@ -73,6 +73,9 @@
   }
 
   chrome.runtime.onMessage.addListener((message, sender) => {
+    if (message?.type === "OPEN_OPTIONS" && sender.url?.startsWith("https://web.whatsapp.com/")) {
+      chrome.runtime.openOptionsPage();
+    }
     // 打开侧边栏必须紧跟用户点击，不能先做任何异步操作
     if (message?.type === "OPEN_PRODUCT_PANEL" && sender.tab?.id && sender.url?.startsWith("https://web.whatsapp.com/")) {
       chrome.sidePanel?.open({ tabId: sender.tab.id }).catch(error => console.warn("打开侧边栏失败", error.message));

@@ -397,7 +397,7 @@
     button.type = "button";
     button.title = "翻译中文草稿为自然美式外贸英语";
     button.setAttribute("aria-label", "翻译草稿");
-    button.textContent = "译";
+    button.textContent = "译成英文";
     button.addEventListener("click", translateDraft);
     return button;
   }
@@ -408,7 +408,7 @@
     button.type = "button";
     button.title = "翻译当前可见客户消息为中文";
     button.setAttribute("aria-label", "全文翻译客户消息");
-    button.textContent = "全文译";
+    button.textContent = "翻译全部聊天";
     button.addEventListener("click", translateVisibleCustomerMessages);
     return button;
   }
@@ -419,7 +419,7 @@
     button.type = "button";
     button.title = "取消当前可见消息下方的所有翻译";
     button.setAttribute("aria-label", "全部取消当前可见翻译");
-    button.textContent = "全取消";
+    button.textContent = "取消全部译文";
     button.addEventListener("click", cancelVisibleTranslations);
     return button;
   }
@@ -432,14 +432,35 @@
     return bar;
   }
 
-  function createMoreButton(bar) {
+  function textButton(id, label, onClick) {
     const button = document.createElement("button");
-    button.id = "wgtt-more-button";
+    button.id = id;
     button.type = "button";
-    button.textContent = "⋯";
-    button.title = "全文翻译、全部取消";
-    button.addEventListener("click", () => { bar.dataset.more = bar.dataset.more === "true" ? "false" : "true"; });
+    button.textContent = label;
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", onClick);
     return button;
+  }
+
+  // 工具栏：译成英文 · 产品库 · 话术素材 · ⋯
+  function buildToolbar(bar, dock) {
+    if (document.getElementById("wgtt-more-button")) return;
+    const trigger = dock.querySelector(".wgtt-material-trigger");
+    trigger.textContent = "话术素材";
+    const send = (type) => {
+      try {
+        chrome.runtime.sendMessage({ type });
+      } catch (error) {
+        setStatus("扩展刚更新过，请刷新 WhatsApp 页面。", true);
+      }
+    };
+    const menu = document.createElement("div");
+    menu.className = "wgtt-more-menu";
+    menu.append(createTranslateAllButton(), createCancelAllButton(), textButton("wgtt-options-button", "设置", () => send("OPEN_OPTIONS")));
+    menu.addEventListener("click", () => { bar.dataset.more = "false"; });
+    const more = textButton("wgtt-more-button", "⋯", () => { bar.dataset.more = bar.dataset.more === "true" ? "false" : "true"; });
+    more.title = "更多";
+    bar.append(createButton(), textButton("wgtt-product-button", "产品库", () => send("OPEN_PRODUCT_PANEL")), trigger, more, menu);
   }
 
   function getActionBar(parent) {
@@ -859,14 +880,14 @@
     if (button) {
       button.disabled = isTranslating;
       button.dataset.loading = isTranslating ? "true" : "false";
-      button.textContent = isTranslating ? "..." : "译";
+      button.textContent = isTranslating ? "翻译中…" : cachedSettings.targetLanguage === "English" ? "译成英文" : "翻译";
     }
 
     const allButton = document.getElementById(TRANSLATE_ALL_BUTTON_ID);
     if (allButton) {
       allButton.disabled = isCustomerTranslating;
       allButton.dataset.loading = isCustomerTranslating ? "true" : "false";
-      allButton.textContent = isCustomerTranslating ? "..." : "全文译";
+      allButton.textContent = isCustomerTranslating ? "翻译中…" : "翻译全部聊天";
     }
 
     const cancelAllButton = document.getElementById(CANCEL_ALL_BUTTON_ID);
@@ -893,10 +914,7 @@
     if (dock.parentElement !== footer) footer.appendChild(dock);
     if (!existingDock) renderMaterialPanel();
     const actionBar = getActionBar(dock);
-    if (!document.getElementById(CANCEL_ALL_BUTTON_ID)) actionBar.appendChild(createCancelAllButton());
-    if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) actionBar.appendChild(createTranslateAllButton());
-    if (!document.getElementById(BUTTON_ID)) actionBar.appendChild(createButton());
-    if (!document.getElementById("wgtt-more-button")) actionBar.appendChild(createMoreButton(actionBar));
+    buildToolbar(actionBar, dock);
     dom.upsertMessageTranslateButtons(document, translateMessageNode);
     dom.restoreCustomerTranslations(document, customerTranslationCache);
     dom.syncMessageTranslateButtonStates(document);
