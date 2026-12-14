@@ -656,3 +656,4 @@ button:disabled {
 .nav-more:not([open]) > :not(summary) { display: none; }
 .nav-more > button { padding-left: 22px; }
 .settings-panel [hidden] { display: none !important; }
+#prompts textarea[rows="2"] { min-height: 58px; height: 58px; }
