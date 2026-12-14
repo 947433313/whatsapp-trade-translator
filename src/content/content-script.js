@@ -386,6 +386,12 @@
   }
 
   function createButton() {
+    const button = buildTranslateButton();
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    return button;
+  }
+
+  function buildTranslateButton() {
     const button = document.createElement("button");
     button.id = BUTTON_ID;
     button.type = "button";

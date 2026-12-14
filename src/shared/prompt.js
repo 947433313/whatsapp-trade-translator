@@ -15,7 +15,7 @@
     customPrompt: "",
     autoReadContext: true,
     enableTripleSpace: false,
-    reviewBeforeSend: true
+    reviewBeforeSend: false
   };
 
   const STYLE_GUIDES = {
@@ -101,7 +101,7 @@
       customPrompt: normalizeCustomPrompt(input.customPrompt),
       autoReadContext: input.autoReadContext !== false,
       enableTripleSpace: input.enableTripleSpace === true,
-      reviewBeforeSend: input.reviewBeforeSend !== false
+      reviewBeforeSend: input.reviewBeforeSend === true
     };
   }
 
