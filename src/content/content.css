@@ -119,14 +119,12 @@ footer:has(> #wgtt-material-dock) {
   width: min(380px, calc(100vw - 28px));
   max-height: min(430px, calc(100vh - 150px));
   overflow: hidden;
-  border: 1px solid rgba(120, 148, 141, 0.48);
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   padding: 12px;
-  background:
-    radial-gradient(circle at 12px 10px, rgba(255, 255, 255, 0.055) 0 1px, transparent 1.5px),
-    linear-gradient(180deg, rgba(31, 44, 42, 0.98), rgba(19, 30, 29, 0.98));
-  color: #e7fffb;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32);
+  background: #ffffff;
+  color: #111b21;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
 }
 
 #wgtt-material-dock[data-open="true"] .wgtt-material-panel {
@@ -151,8 +149,8 @@ footer:has(> #wgtt-material-dock) {
   height: 22px;
   place-items: center;
   border-radius: 6px;
-  background: rgba(13, 148, 136, 0.32);
-  color: #bff8ee;
+  background: #ccfbf1;
+  color: #0f766e;
   font-size: 13px;
 }
 
@@ -162,15 +160,15 @@ footer:has(> #wgtt-material-dock) {
   height: 13px;
   border-radius: 2px;
   background:
-    linear-gradient(#bff8ee 0 0) 0 0 / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 5px 0 / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 10px 0 / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 0 5px / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 5px 5px / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 10px 5px / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 0 10px / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 5px 10px / 3px 3px no-repeat,
-    linear-gradient(#bff8ee 0 0) 10px 10px / 3px 3px no-repeat;
+    linear-gradient(#0f766e 0 0) 0 0 / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 5px 0 / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 10px 0 / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 0 5px / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 5px 5px / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 10px 5px / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 0 10px / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 5px 10px / 3px 3px no-repeat,
+    linear-gradient(#0f766e 0 0) 10px 10px / 3px 3px no-repeat;
 }
 
 .wgtt-material-tabs {
@@ -181,37 +179,37 @@ footer:has(> #wgtt-material-dock) {
 
 .wgtt-material-tab {
   height: 30px;
-  border: 1px solid rgba(126, 171, 162, 0.32);
+  border: 1px solid #e2e8f0;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(230, 255, 250, 0.82);
+  background: #ffffff;
+  color: #475569;
   font: 800 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   cursor: pointer;
 }
 
 .wgtt-material-tab[data-active="true"] {
-  border-color: rgba(45, 212, 191, 0.48);
-  background: rgba(15, 118, 110, 0.58);
+  border-color: #0f766e;
+  background: #0f766e;
   color: #ffffff;
 }
 
 .wgtt-material-search {
   width: 100%;
   height: 32px;
-  border: 1px solid rgba(126, 171, 162, 0.32);
+  border: 1px solid #e2e8f0;
   border-radius: 7px;
   padding: 0 10px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f3fffd;
+  background: #f1f5f9;
+  color: #111b21;
   font: 500 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .wgtt-material-search::placeholder {
-  color: rgba(216, 235, 231, 0.58);
+  color: #94a3b8;
 }
 
 .wgtt-material-search:focus {
-  outline: 2px solid rgba(45, 212, 191, 0.48);
+  outline: 2px solid #0f766e;
   outline-offset: 1px;
 }
 
@@ -225,7 +223,7 @@ footer:has(> #wgtt-material-dock) {
 
 .wgtt-material-list-label {
   margin-top: 2px;
-  color: rgba(178, 222, 214, 0.74);
+  color: #64748b;
   font-size: 11px;
   font-weight: 800;
 }
@@ -234,18 +232,18 @@ footer:has(> #wgtt-material-dock) {
   display: grid;
   gap: 4px;
   width: 100%;
-  border: 1px solid rgba(120, 148, 141, 0.28);
+  border: 1px solid #e2e8f0;
   border-radius: 7px;
   padding: 8px 9px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #e7fffb;
+  background: #f8fafc;
+  color: #111b21;
   text-align: left;
   cursor: pointer;
 }
 
 .wgtt-material-item:hover {
-  border-color: rgba(45, 212, 191, 0.48);
-  background: rgba(15, 118, 110, 0.28);
+  border-color: #0f766e;
+  background: #f0fdfa;
 }
 
 .wgtt-material-item-title {
@@ -267,9 +265,9 @@ footer:has(> #wgtt-material-dock) {
   width: 44px;
   height: 34px;
   flex: 0 0 auto;
-  border: 1px solid rgba(168, 210, 202, 0.28);
+  border: 1px solid #e2e8f0;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: #f1f5f9;
 }
 
 .wgtt-material-thumb {
@@ -279,7 +277,7 @@ footer:has(> #wgtt-material-dock) {
 .wgtt-material-thumb-more {
   display: grid;
   place-items: center;
-  color: rgba(231, 255, 251, 0.88);
+  color: #475569;
   font-size: 12px;
   font-weight: 800;
 }
@@ -287,7 +285,7 @@ footer:has(> #wgtt-material-dock) {
 .wgtt-material-item-meta {
   display: -webkit-box;
   overflow: hidden;
-  color: rgba(205, 226, 222, 0.78);
+  color: #64748b;
   font-size: 12px;
   line-height: 1.35;
   -webkit-box-orient: vertical;
@@ -295,10 +293,10 @@ footer:has(> #wgtt-material-dock) {
 }
 
 .wgtt-material-empty {
-  border: 1px dashed rgba(126, 171, 162, 0.36);
+  border: 1px dashed #cbd5e1;
   border-radius: 7px;
   padding: 12px;
-  color: rgba(224, 242, 238, 0.72);
+  color: #64748b;
   font-size: 12px;
   line-height: 1.45;
 }

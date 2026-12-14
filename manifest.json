@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WhatsApp 外贸翻译助手",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "WhatsApp Web 外贸翻译：中文草稿转目标语言，客户外语消息转中文解读。",
   "icons": {
     "16": "icons/icon-16.png",
