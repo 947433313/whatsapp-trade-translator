@@ -211,3 +211,18 @@ test("the draft prompt keeps who is speaking to whom", () => {
   assert.match(prompt, /addressed directly to the person in this chat/);
   assert.match(prompt, /Never turn 你 into they/);
 });
+
+test("business details reach the prompt and are marked as background only", () => {
+  const { buildTranslationPrompt } = require("../src/shared/prompt.js");
+  const prompt = buildTranslationPrompt({ draftText: "有货", settings: { bizProducts: "太阳能风扇", bizMarkets: "尼日利亚", bizWords: "摇头扇=oscillating fan" } });
+  assert.match(prompt, /太阳能风扇/);
+  assert.match(prompt, /尼日利亚/);
+  assert.match(prompt, /摇头扇=oscillating fan/);
+  assert.match(prompt, /never add these facts/);
+});
+
+test("accuracy rules still apply when only the custom prompt is used", () => {
+  const { buildTranslationPrompt } = require("../src/shared/prompt.js");
+  const prompt = buildTranslationPrompt({ draftText: "有货", settings: { promptMode: "custom", customPrompt: "你是广告专家" } });
+  assert.match(prompt, /Never turn 你 into they/);
+});

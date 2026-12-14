@@ -16,7 +16,12 @@
     autoReadContext: true,
     enableTripleSpace: false,
     reviewBeforeSend: false,
-    autoTranslateIncoming: false
+    autoTranslateIncoming: false,
+    bizProducts: "",
+    bizMarkets: "",
+    bizTerms: "",
+    bizWords: "",
+    bizAvoid: ""
   };
 
   const STYLE_GUIDES = {
@@ -103,7 +108,12 @@
       autoReadContext: input.autoReadContext !== false,
       enableTripleSpace: input.enableTripleSpace === true,
       reviewBeforeSend: input.reviewBeforeSend === true,
-      autoTranslateIncoming: input.autoTranslateIncoming === true
+      autoTranslateIncoming: input.autoTranslateIncoming === true,
+      bizProducts: normalizeCustomPrompt(input.bizProducts),
+      bizMarkets: normalizeCustomPrompt(input.bizMarkets),
+      bizTerms: normalizeCustomPrompt(input.bizTerms),
+      bizWords: normalizeCustomPrompt(input.bizWords),
+      bizAvoid: normalizeCustomPrompt(input.bizAvoid)
     };
   }
 
@@ -111,6 +121,26 @@
     return (Array.isArray(lines) ? lines : [])
       .map((line) => String(line || "").replace(/\s+/g, " ").trim())
       .filter(Boolean);
+  }
+
+  const ACCURACY_CORE = [
+    "Non-negotiable accuracy rules (they override any other instruction):",
+    "- This is the seller's chat message to the person in this chat. 你/您 is that person (you), 我/我们 is the seller. Never turn 你 into they, and keep who does what.",
+    "- Keep negations, questions, conditions and certainty. Keep numbers, model names and currencies exactly.",
+    "- Do not add prices, promises, discounts, dates or stock status that the draft does not contain."
+  ];
+
+  // 卖家背景：只帮助选词，不能被写进消息
+  function businessLines(settings) {
+    const rows = [
+      ["Products sold", settings.bizProducts],
+      ["Main customer countries", settings.bizMarkets],
+      ["Usual trade terms", settings.bizTerms],
+      ["Fixed translations (Chinese=English, always use them)", settings.bizWords],
+      ["Never use these words or make these claims", settings.bizAvoid]
+    ].filter(([, value]) => value);
+    if (!rows.length) return [];
+    return ["", "Seller background (use it only to choose correct wording; never add these facts to a message unless the text says so):", ...rows.map(([label, value]) => `- ${label}: ${value}`)];
   }
 
   function buildTranslationPrompt({ draftText, contextMessages, settings }) {
@@ -128,6 +158,9 @@
         "",
         "User custom instructions:",
         customPrompt,
+        "",
+        ...ACCURACY_CORE,
+        ...businessLines(normalized),
         "",
         "Recent visible chat context:",
         context.length ? context.join("\n") : "(No context provided.)",
@@ -183,6 +216,7 @@
 
     return [
       ...defaultPrompt,
+      ...businessLines(normalized),
       "",
       "Recent visible chat context:",
       context.length ? context.join("\n") : "(No context provided.)",
@@ -262,6 +296,7 @@
 
     return [
       ...defaultPrompt,
+      ...businessLines(normalized),
       "",
       "Recent visible chat context:",
       context.length ? context.join("\n") : "(No context provided.)",

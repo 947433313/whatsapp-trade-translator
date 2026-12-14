@@ -23,10 +23,10 @@
             <button type="button" class="nav-item" data-section-target="api">API 连接</button>
             <button type="button" class="nav-item" data-section-target="draft">输入翻译</button>
             <button type="button" class="nav-item" data-section-target="materials">常用话术</button>
+            <button type="button" class="nav-item" data-section-target="prompts">提示词</button>
             <details class="nav-more">
               <summary class="nav-item">更多设置 ▾</summary>
               <button type="button" class="nav-item" data-section-target="messages">消息翻译</button>
-              <button type="button" class="nav-item" data-section-target="prompts">提示词</button>
               <button type="button" class="nav-item" data-section-target="advanced">高级</button>
             </details>
           </nav>
@@ -284,7 +284,42 @@
               <button id="resetPrompt" type="button" class="secondary-button">恢复默认提示词</button>
             </div>
 
+            <p id="promptWarning" class="status-banner" hidden>下面的自定义提示词像是广告投放用的，和外贸聊天无关。建议选一个模板，或点右上角「恢复默认提示词」，然后保存。</p>
             <div class="field-list">
+              <label class="field-row field-row-full">
+                <span><strong>经营产品</strong></span>
+                <textarea id="bizProducts" rows="2" placeholder="例如：太阳能风扇、充电风扇、太阳能灯"></textarea>
+              </label>
+              <label class="field-row field-row-full">
+                <span><strong>客户主要国家</strong></span>
+                <textarea id="bizMarkets" rows="2" placeholder="例如：尼日利亚、巴基斯坦、阿联酋"></textarea>
+              </label>
+              <label class="field-row field-row-full">
+                <span><strong>常用交易条件</strong></span>
+                <textarea id="bizTerms" rows="2" placeholder="例如：定金 30%，尾款发货前付清；义乌仓库交货；起订 10 箱"></textarea>
+              </label>
+              <label class="field-row field-row-full">
+                <span><strong>产品固定叫法</strong></span>
+                <textarea id="bizWords" rows="2" placeholder="中文=英文，用分号隔开。例如：摇头扇=oscillating fan；彩盒=color box"></textarea>
+              </label>
+              <label class="field-row field-row-full">
+                <span><strong>不要出现的词或说法</strong></span>
+                <textarea id="bizAvoid" rows="2" placeholder="例如：Dear friend；best price；保证到货时间"></textarea>
+              </label>
+              <label class="field-row">
+                <span>
+                  <strong>场景模板</strong>
+                  <small>选择后填进下面的补充要求，可以再改。</small>
+                </span>
+                <select id="promptTemplate">
+                  <option value="">选择一个模板…</option>
+                  <option value="daily">日常批发沟通</option>
+                  <option value="price">报价和议价</option>
+                  <option value="payment">催定金和尾款</option>
+                  <option value="service">售后和投诉</option>
+                  <option value="newbie">开发新客户</option>
+                </select>
+              </label>
               <label class="field-row">
                 <span>
                   <strong>提示词模式</strong>

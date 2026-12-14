@@ -19,7 +19,12 @@ const STORAGE_KEYS = [
   "autoReadContext",
   "enableTripleSpace",
   "reviewBeforeSend",
-  "autoTranslateIncoming"
+  "autoTranslateIncoming",
+  "bizProducts",
+  "bizMarkets",
+  "bizTerms",
+  "bizWords",
+  "bizAvoid"
 ];
 
 const MAX_REQUEST_ATTEMPTS = 2;

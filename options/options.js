@@ -12,6 +12,11 @@
     enableTripleSpace: document.getElementById("enableTripleSpace"),
     reviewBeforeSend: document.getElementById("reviewBeforeSend"),
     autoTranslateIncoming: document.getElementById("autoTranslateIncoming"),
+    bizProducts: document.getElementById("bizProducts"),
+    bizMarkets: document.getElementById("bizMarkets"),
+    bizTerms: document.getElementById("bizTerms"),
+    bizWords: document.getElementById("bizWords"),
+    bizAvoid: document.getElementById("bizAvoid"),
     resetPrompt: document.getElementById("resetPrompt"),
     testApi: document.getElementById("testApi"),
     testApiQuick: document.getElementById("testApiQuick"),
@@ -103,7 +108,12 @@
       autoReadContext: fields.autoReadContext.checked,
       enableTripleSpace: fields.enableTripleSpace.checked,
       reviewBeforeSend: fields.reviewBeforeSend.checked,
-      autoTranslateIncoming: fields.autoTranslateIncoming.checked
+      autoTranslateIncoming: fields.autoTranslateIncoming.checked,
+      bizProducts: fields.bizProducts.value,
+      bizMarkets: fields.bizMarkets.value,
+      bizTerms: fields.bizTerms.value,
+      bizWords: fields.bizWords.value,
+      bizAvoid: fields.bizAvoid.value
     });
   }
 
@@ -141,7 +151,12 @@
       "autoReadContext",
       "enableTripleSpace",
       "reviewBeforeSend",
-      "autoTranslateIncoming"
+      "autoTranslateIncoming",
+      "bizProducts",
+      "bizMarkets",
+      "bizTerms",
+      "bizWords",
+      "bizAvoid"
     ]);
     const settings = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(data);
 
@@ -157,6 +172,11 @@
     fields.enableTripleSpace.checked = settings.enableTripleSpace;
     fields.reviewBeforeSend.checked = settings.reviewBeforeSend;
     fields.autoTranslateIncoming.checked = settings.autoTranslateIncoming;
+    fields.bizProducts.value = settings.bizProducts;
+    fields.bizMarkets.value = settings.bizMarkets;
+    fields.bizTerms.value = settings.bizTerms;
+    fields.bizWords.value = settings.bizWords;
+    fields.bizAvoid.value = settings.bizAvoid;
 
     updateSummary();
     markSaved();
@@ -191,7 +211,12 @@
       autoReadContext: settings.autoReadContext,
       enableTripleSpace: settings.enableTripleSpace,
       reviewBeforeSend: settings.reviewBeforeSend,
-      autoTranslateIncoming: settings.autoTranslateIncoming
+      autoTranslateIncoming: settings.autoTranslateIncoming,
+      bizProducts: settings.bizProducts,
+      bizMarkets: settings.bizMarkets,
+      bizTerms: settings.bizTerms,
+      bizWords: settings.bizWords,
+      bizAvoid: settings.bizAvoid
     });
 
     updateSummary();
@@ -404,7 +429,12 @@
     fields.autoReadContext,
     fields.enableTripleSpace,
     fields.reviewBeforeSend,
-    fields.autoTranslateIncoming
+    fields.autoTranslateIncoming,
+    fields.bizProducts,
+    fields.bizMarkets,
+    fields.bizTerms,
+    fields.bizWords,
+    fields.bizAvoid
   ].forEach((field) => {
     field.addEventListener("input", () => {
       updateSummary();
@@ -435,4 +465,31 @@
 
   loadSettings();
   loadMaterialLibrary();
+})();
+
+// 提示词模板：填进「我的补充要求」，并保留默认准确性规则
+(function () {
+  const TEMPLATES = {
+    daily: "日常批发沟通：语气友好、直接，像熟悉的供应商。回复简短，一次只问一个问题。",
+    price: "报价和议价：价格、币种、数量、起订量、含不含运费要分行写清楚。客户砍价时礼貌坚定，不道歉，不主动让价。",
+    payment: "催定金和尾款：客气但明确，写清金额、原定时间和下一步。不指责客户，不用威胁语气。",
+    service: "售后和投诉：先表示理解，再说事实和解决办法。原话没有承认责任或答应赔偿时，不要替我承认或答应。",
+    newbie: "开发新客户：简短自然，不堆形容词，不用 Dear friend 和群发腔，结尾问一个容易回答的问题。"
+  };
+  const select = document.getElementById("promptTemplate");
+  const custom = document.getElementById("customPrompt");
+  const mode = document.getElementById("promptMode");
+  const warning = document.getElementById("promptWarning");
+  const check = () => { warning.hidden = !/广告|Meta|营销|投放/i.test(custom.value); };
+
+  select.addEventListener("change", () => {
+    if (!select.value) return;
+    custom.value = TEMPLATES[select.value];
+    mode.value = "append";
+    custom.dispatchEvent(new Event("input", { bubbles: true }));
+    mode.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  custom.addEventListener("input", check);
+  document.getElementById("resetPrompt").addEventListener("click", () => setTimeout(check));
+  chrome.storage.local.get(["customPrompt"]).then(() => setTimeout(check, 300));
 })();
