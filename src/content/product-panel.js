@@ -16,7 +16,9 @@
       return false;
     }
     const job = message.type === "WB_INSERT" ? actions.insertText(message.text) : actions.attachFiles(message.files, "image");
-    Promise.resolve(job).then(ok => sendResponse({ ok: Boolean(ok) }), error => sendResponse({ ok: false, error: error.message }));
+    // 当前聊天的名字，用来把报价记到这个客户
+    const chat = String(document.querySelector('#main header span[dir="auto"]')?.textContent || "").trim();
+    Promise.resolve(job).then(ok => sendResponse({ ok: Boolean(ok), chat }), error => sendResponse({ ok: false, error: error.message }));
     return true;
   });
 })();

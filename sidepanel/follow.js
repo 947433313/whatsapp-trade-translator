@@ -10,6 +10,7 @@
     req.onerror = () => reject(req.error);
   });
   const pad = n => String(n).padStart(2, "0");
+  const day = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const newId = prefix => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   let customers = [];
 
@@ -43,6 +44,29 @@
     }
   }
 
+  // 记一笔跟进；客户不存在就建档。stage 只把「新询盘」往前推
+  async function addFollowup(name, text, date, stage) {
+    await load();
+    const old = findByName(name) || { id: newId("cust"), name: name.trim(), stage: "新询盘", followups: [] };
+    const now = new Date();
+    const time = `${day(now)} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    await withStore("readwrite", store => store.put({
+      ...old,
+      stage: stage && (old.stage || "新询盘") === "新询盘" ? stage : old.stage,
+      followups: text ? [{ id: newId("fu"), time, text }, ...(old.followups || [])] : (old.followups || []),
+      nextFollowAt: date || (old.nextFollowAt > day(now) ? old.nextFollowAt : ""),
+      updatedAt: now.getTime()
+    }));
+    await load();
+    return old.name;
+  }
+
+  window.wbRecordQuote = (name, summary) => {
+    const later = new Date();
+    later.setDate(later.getDate() + 3);
+    return addFollowup(name, summary, day(later), "已报价");
+  };
+
   byId("fuName").addEventListener("input", showHistory);
   byId("fuSave").addEventListener("click", async () => {
     const name = byId("fuName").value.trim();
@@ -51,20 +75,9 @@
     if (!name) return say("请选择或填写客户名", true);
     if (!text && !date) return say("请写一句跟进内容，或选下次日期", true);
     try {
-      await load();
-      const old = findByName(name) || { id: newId("cust"), name, stage: "新询盘", followups: [] };
-      const now = new Date();
-      const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      const today = time.slice(0, 10);
-      await withStore("readwrite", store => store.put({
-        ...old,
-        followups: text ? [{ id: newId("fu"), time, text }, ...(old.followups || [])] : (old.followups || []),
-        nextFollowAt: date || (old.nextFollowAt > today ? old.nextFollowAt : ""),
-        updatedAt: now.getTime()
-      }));
+      await addFollowup(name, text, date);
       byId("fuText").value = "";
       byId("fuDate").value = "";
-      await load();
       say("已保存，到期那天工作台首页会提醒");
     } catch (error) {
       say(error.message, true);

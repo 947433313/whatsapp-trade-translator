@@ -216,6 +216,7 @@
       const { wbCombo = {} } = await chrome.storage.local.get(["wbCombo"]);
       if (p.parts.length) await chrome.storage.local.set({ wbCombo: { ...wbCombo, [comboKey()]: price.value } });
       quote.set(comboKey(), { key: comboKey(), id: p.id, model: p.model, parts: chosen(), counts: counts(), price: price.value, unit: p.unit, pcsPerCtn: p.pcsPerCtn, qty: count });
+      saveQuote();
       status("");
       renderQuote();
     });
@@ -264,6 +265,13 @@
     renderQuote();
   }));
 
+  // 清单存起来，关掉侧边栏再打开还在
+  const saveQuote = () => chrome.storage.local.set({ wbQuoteDraft: [...quote.values()] });
+  chrome.storage.local.get(["wbQuoteDraft"]).then(({ wbQuoteDraft = [] }) => {
+    wbQuoteDraft.forEach(item => { if (!quote.has(item.key)) quote.set(item.key, item); });
+    renderQuote();
+  });
+
   function renderQuote() {
     byId("quoteRateBox").hidden = money().currency !== "USD";
     byId("quoteBox").hidden = !quote.size;
@@ -271,7 +279,7 @@
       const row = el("div", "row");
       const remove = el("button", "", "移除");
       remove.type = "button";
-      remove.addEventListener("click", () => { quote.delete(item.key); renderQuote(); });
+      remove.addEventListener("click", () => { quote.delete(item.key); saveQuote(); renderQuote(); });
       row.append(el("span", "", `${item.model}${item.parts.length ? `（${item.parts.length} 件配置）` : ""} ¥${item.price} × ${item.qty}`), remove);
       return row;
     }));
@@ -284,8 +292,18 @@
 
   byId("quoteInsert").addEventListener("click", async () => {
     try {
-      await toChat({ type: "WB_INSERT", text: quoteMessage() });
-      status("报价已填进输入框，核对后自己发送");
+      const res = await toChat({ type: "WB_INSERT", text: quoteMessage() });
+      const filled = "报价已填进输入框，核对后自己发送";
+      if (!byId("quoteRecord").checked) { status(filled); return; }
+      if (!res.chat) { status(`${filled}。没认出客户名，请到「跟进」里手动记`, true); return; }
+      const { currency, rate } = money();
+      const summary = [...quote.values()].map(i => `${i.model} ¥${i.price}×${i.qty}`).join("，");
+      try {
+        const name = await window.wbRecordQuote(res.chat, `报价：${summary}${currency === "USD" ? `（按 ${rate} 报美元）` : ""}`);
+        status(`${filled}。已记到「${name}」，3 天后提醒跟进`);
+      } catch (error) {
+        status(`${filled}。跟进没记上：${error.message}`, true);
+      }
     } catch (error) {
       status(error.message, true);
     }
@@ -294,7 +312,7 @@
     await chrome.storage.local.set({ wbQuoteCurrency: money().currency, wbQuote: [...quote.values()].map(({ id, qty, price, parts, counts }) => ({ id, qty, price, parts, counts })) });
     chrome.tabs.create({ url: chrome.runtime.getURL("workbench/index.html#quote") });
   });
-  byId("quoteClear").addEventListener("click", () => { quote.clear(); renderQuote(); });
+  byId("quoteClear").addEventListener("click", () => { quote.clear(); saveQuote(); renderQuote(); });
 
   document.querySelectorAll(".tabs button").forEach(button => button.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b === button));
