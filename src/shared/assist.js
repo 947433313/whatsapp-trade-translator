@@ -1,0 +1,54 @@
+// 侧边栏用的文字拼装：英文报价、参谋问题
+(function (root) {
+  const money = n => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // 价格只用产品库里填的（人民币）
+  function quoteText(items) {
+    let total = 0;
+    const lines = items.map(item => {
+      const price = parseFloat(item.price);
+      const qty = Number(item.qty);
+      if (!(price > 0)) throw new Error(`${item.model} 缺价格，请先在工作台填写卖价`);
+      if (!Number.isInteger(qty) || qty <= 0) throw new Error(`${item.model} 请填数量`);
+      const amount = Math.round(price * 100) * qty / 100;
+      total += amount;
+      const pcs = parseInt(item.pcsPerCtn, 10);
+      const cartons = pcs > 0 && qty % pcs === 0 ? ` (${qty / pcs} CTN)` : "";
+      return `${item.model}: ${money(price)} RMB/${String(item.unit || "PCS").toUpperCase()} x ${qty} = ${money(amount)} RMB${cartons}`;
+    });
+    return ["Quotation (RMB)", ...lines, `Total: ${money(total)} RMB`].join("\n");
+  }
+
+  function scrub(text) {
+    return String(text || "")
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[邮箱]")
+      .replace(/\+\d[\d\s()-]{6,}\d|\b\d{9,}\b/g, "[电话]");
+  }
+
+  const SCENES = {
+    bargain: ["砍价怎么回", "客户在砍价。请分析对方的真实意图，并给我三种回复（守价、小让步换数量、换方案），每种给英文原文和中文意思。没有我的确认，不要编造价格。"],
+    draft: ["读懂并起草回复", "请先用中文说清对方在问什么、有什么潜台词，再起草一条适合 WhatsApp 的英文回复，附中文意思。"],
+    term: ["解释术语", "请用通俗中文解释下面内容里的外贸术语和缩写，说明对我（卖方）的费用和风险有什么影响。"],
+    silent: ["客户不回了怎么跟", "这个客户没有回复了。请给我三条不同角度的英文跟进消息（附中文意思），并建议间隔几天发。"],
+    market: ["市场注意事项", "请说明向客户所在国家出口这些产品要注意什么（认证、清关、付款风险、习惯）。不确定的地方请直说，并告诉我去哪里核实。"]
+  };
+
+  function advisorPrompt(scene, customerText, biz = {}) {
+    const background = [
+      biz.bizProducts && `经营产品：${biz.bizProducts}`,
+      biz.bizMarkets && `主要客户国家：${biz.bizMarkets}`,
+      biz.bizTerms && `常用交易条件：${biz.bizTerms}`
+    ].filter(Boolean);
+    return [
+      "你是我的外贸参谋。我在中国义乌做外贸批发，请用简体中文回答，直接给可执行的建议。",
+      ...background,
+      "",
+      (SCENES[scene] || SCENES.draft)[1],
+      "",
+      "客户的话 / 我的问题：",
+      scrub(customerText).trim() || "（未提供）"
+    ].join("\n");
+  }
+
+  root.WorkbenchAssist = { quoteText, advisorPrompt, scrub, SCENES };
+})(globalThis);

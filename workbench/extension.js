@@ -15,6 +15,15 @@
 
   if (typeof chrome === "undefined" || !chrome.storage) return;
 
+  if (location.hash === "#quote") {
+    window.wbReady.then(async () => {
+      const { wbQuote } = await chrome.storage.local.get(["wbQuote"]);
+      await chrome.storage.local.remove("wbQuote");
+      history.replaceState(null, "", location.pathname);
+      if (wbQuote?.length) window.wbStartQuote(wbQuote);
+    });
+  }
+
   const settingsBtn = document.createElement("button");
   settingsBtn.className = "btn";
   settingsBtn.type = "button";

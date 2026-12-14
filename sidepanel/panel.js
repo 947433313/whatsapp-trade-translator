@@ -17,7 +17,10 @@
       throw new Error("连不上 WhatsApp 页面，请刷新它再试");
     }
     if (!res?.ok) throw new Error(res?.error || "没有放进去，请看聊天框旁的提示");
+    return res;
   }
+  window.wbToChat = toChat;
+
 
   function status(text, isError) {
     statusEl.textContent = text;
@@ -133,6 +136,24 @@
     copy.addEventListener("click", () => navigator.clipboard.writeText(p.spec).then(() => status("已复制"), () => status("复制失败", true)));
     buttons.append(send, spec, copy);
     box.append(buttons);
+
+    const quoteRow = el("div", "row");
+    const qty = el("input", "qty");
+    qty.type = "number";
+    qty.min = "1";
+    qty.placeholder = "数量";
+    const add = el("button", "", "加入报价");
+    add.type = "button";
+    add.disabled = !(parseFloat(p.price) > 0);
+    add.title = add.disabled ? "缺价格，不能报价" : "";
+    add.addEventListener("click", () => {
+      const count = Number(qty.value);
+      if (!Number.isInteger(count) || count <= 0) { status("请先填数量", true); return; }
+      quote.set(p.id, { id: p.id, model: p.model, price: p.price, unit: p.unit, pcsPerCtn: p.pcsPerCtn, qty: count });
+      renderQuote();
+    });
+    quoteRow.append(qty, add);
+    box.append(quoteRow);
     return box;
   }
 
@@ -152,6 +173,42 @@
       if (mine === ticket) status(error.message, true);
     }
   }
+
+  const quote = new Map();
+  const byId = id => document.getElementById(id);
+
+  function renderQuote() {
+    byId("quoteBox").hidden = !quote.size;
+    byId("quoteItems").replaceChildren(...[...quote.values()].map(item => {
+      const row = el("div", "row");
+      const remove = el("button", "", "移除");
+      remove.type = "button";
+      remove.addEventListener("click", () => { quote.delete(item.id); renderQuote(); });
+      row.append(el("span", "", `${item.model} × ${item.qty}`), remove);
+      return row;
+    }));
+    byId("quotePreview").textContent = quote.size ? WorkbenchAssist.quoteText([...quote.values()]) : "";
+  }
+
+  byId("quoteInsert").addEventListener("click", async () => {
+    try {
+      await toChat({ type: "WB_INSERT", text: WorkbenchAssist.quoteText([...quote.values()]) });
+      status("报价已填进输入框，核对后自己发送");
+    } catch (error) {
+      status(error.message, true);
+    }
+  });
+  byId("quoteSheet").addEventListener("click", async () => {
+    await chrome.storage.local.set({ wbQuote: [...quote.values()].map(({ id, qty }) => ({ id, qty })) });
+    chrome.tabs.create({ url: chrome.runtime.getURL("workbench/index.html#quote") });
+  });
+  byId("quoteClear").addEventListener("click", () => { quote.clear(); renderQuote(); });
+
+  document.querySelectorAll(".tabs button").forEach(button => button.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b === button));
+    document.querySelectorAll("section").forEach(sec => { sec.hidden = sec.id !== `tab-${button.dataset.tab}`; });
+    if (button.dataset.tab === "follow") window.wbLoadCustomers();
+  }));
 
   let timer = 0;
   input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 200); });

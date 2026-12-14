@@ -8412,6 +8412,38 @@
     saveState();
   }
 
+  // 从聊天侧边栏带过来的选品和数量
+  window.wbStartQuote = items => {
+    const dirty = htmlToPlainText(state.fields.buyerName) || state.items.some(i => i.model || i.desc || i.qty || i.price);
+    if (dirty && !confirm("当前单据里还有内容。\n确定：新开一张报价单（未归档的内容会清掉）\n取消：把这些产品追加到当前单据")) {
+      switchView("sheet");
+    } else {
+      state = createBlankState(true);
+      state.docType = "QT";
+      applyFieldsToDOM();
+      syncDocTypeUI(true);
+      state.fields.piNo = generateNextDocNo();
+      const no = document.getElementById("piNoSpan");
+      if (no) no.textContent = state.fields.piNo;
+      switchView("sheet");
+    }
+    items.forEach(({ id, qty }) => {
+      const prod = productsCache.find(p => p.id === id);
+      if (!prod) return;
+      insertProductToSheet(prod);
+      state.items[state.items.length - 1].qty = String(qty);
+    });
+    renderItems();
+    saveState();
+  };
+
+  // 侧边栏记了跟进后，回到工作台时读最新的客户数据
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || !dbPromise) return;
+    customersCache = (await dbGetAll("customers")).map(normalizeCustomer).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    if (currentView === "today") renderToday();
+  });
+
   function initBatch2() {
     applyCompanyToDOM();
     const dlg = document.getElementById("coDlg");

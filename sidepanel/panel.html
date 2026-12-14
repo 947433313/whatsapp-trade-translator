@@ -25,12 +25,66 @@
     .pic img { cursor:zoom-in; }
     .zoom { position:fixed; inset:0; background:rgba(15,23,42,.9); display:flex; align-items:center; justify-content:center; cursor:zoom-out; z-index:10; }
     .zoom img { max-width:96%; max-height:96%; }
+    .tabs { display:flex; border-bottom:1px solid #e2e8f0; background:#fff; }
+    .tabs button { flex:1; border:0; border-radius:0; padding:10px; font-size:13px; border-bottom:2px solid transparent; }
+    .tabs button.on { border-bottom-color:#0f766e; color:#0f766e; font-weight:700; }
+    section { flex:1; min-height:0; display:flex; flex-direction:column; }
+    [hidden] { display:none !important; }
+    .form { display:flex; flex-direction:column; gap:8px; padding:10px; overflow:auto; font-size:12px; }
+    .form select, .form textarea, .form input { padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; }
+    pre { white-space:pre-wrap; margin:0; font:12px/1.5 system-ui,sans-serif; color:#475569; }
+    #quoteBox { border-top:1px solid #cbd5e1; background:#fff; padding:10px; max-height:45%; overflow:auto; font-size:12px; }
+    .qty { width:72px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; }
   </style>
 </head>
 <body>
-  <div class="head"><input type="search" placeholder="搜型号 / 规格"></div>
-  <div class="status"></div>
-  <div class="list"></div>
+  <nav class="tabs">
+    <button type="button" data-tab="products" class="on">产品</button>
+    <button type="button" data-tab="advisor">参谋</button>
+    <button type="button" data-tab="follow">跟进</button>
+  </nav>
+  <section id="tab-products">
+    <div class="head"><input type="search" placeholder="搜型号 / 规格"></div>
+    <div class="status"></div>
+    <div class="list"></div>
+    <div id="quoteBox" hidden>
+      <b>报价清单</b>
+      <div id="quoteItems"></div>
+      <pre id="quotePreview"></pre>
+      <div class="row">
+        <button type="button" class="go" id="quoteInsert">插入报价文字</button>
+        <button type="button" id="quoteSheet">生成报价单</button>
+        <button type="button" id="quoteClear">清空</button>
+      </div>
+    </div>
+  </section>
+  <section id="tab-advisor" hidden>
+    <div class="form">
+      <select id="advScene"></select>
+      <textarea id="advText" rows="6" placeholder="客户说的话，或你想问的问题"></textarea>
+      <button type="button" id="advPick">取聊天里选中的话（没选就取客户最后一条）</button>
+      <div class="row">
+        <button type="button" class="go" id="advDeepseek">问 DeepSeek</button>
+        <button type="button" class="go" id="advDoubao">问豆包</button>
+      </div>
+      <div class="status" id="advStatus"></div>
+      <pre id="advPreview"></pre>
+    </div>
+  </section>
+  <section id="tab-follow" hidden>
+    <div class="form">
+      <input id="fuName" list="fuList" placeholder="客户名（选已有的，或填新的）">
+      <datalist id="fuList"></datalist>
+      <textarea id="fuText" rows="3" placeholder="记一笔：刚聊了什么"></textarea>
+      <label>下次跟进 <input type="date" id="fuDate"></label>
+      <button type="button" class="go" id="fuSave">保存跟进</button>
+      <div class="status" id="fuStatus"></div>
+      <pre id="fuHistory"></pre>
+    </div>
+  </section>
+  <script src="../src/shared/assist.js"></script>
   <script src="panel.js"></script>
+  <script src="advisor.js"></script>
+  <script src="follow.js"></script>
 </body>
 </html>

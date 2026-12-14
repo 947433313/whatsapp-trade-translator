@@ -4,6 +4,12 @@
   if (!actions) return;
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message?.type === "WB_SELECTION") {
+      const selected = String(window.getSelection() || "").trim();
+      const last = globalThis.WhatsAppTranslatorDom.getVisibleIncomingMessageItems(document, 1)[0];
+      sendResponse({ ok: true, text: selected || last?.text || "" });
+      return false;
+    }
     if (message?.type !== "WB_INSERT" && message?.type !== "WB_ATTACH") return false;
     if (!actions.hasEditor()) {
       sendResponse({ ok: false, error: "请先打开一个聊天" });
