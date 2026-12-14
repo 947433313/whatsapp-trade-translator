@@ -1,4 +1,4 @@
-// WhatsApp 页面读不到扩展里的数据库，由后台代读。成本价永远不传给网页
+// WhatsApp 页面读不到扩展里的数据库，由后台代读。成本价只给扩展自己的侧边栏，不传给网页
 (function () {
   const request = req => new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
@@ -37,7 +37,8 @@
       products: WorkbenchCatalog.searchCatalog(all, query).map(p => ({
         id: p.id, model: p.model, category: p.category || "", price: p.price || "",
         pcsPerCtn: p.pcsPerCtn || "", unit: p.unit || "PCS", spec: WorkbenchCatalog.specText(p), desc: p.desc || "",
-        parts: (p.components || []).filter(c => String(c.name || "").trim()).map(c => ({ name: c.name.trim(), cn: c.cn || "", sell: c.sell ?? "" })),
+        parts: (p.components || []).filter(c => String(c.name || "").trim()).map(c => ({ name: c.name.trim(), cn: c.cn || "", sell: c.sell ?? "", cost: c.cost ?? "" })),
+        cost: p.cost ?? "",
         images: images(p).map(m => ({ id: m.id, name: m.fileName, thumb: m.thumb || "", main: m.role === "main", hasFile: stored.has(fileKey(m)) })),
         cover: p.img || ""
       }))

@@ -78,6 +78,7 @@
       check.type = "checkbox";
       check.value = part.name;
       label.append(check, el("span", "", `${part.cn || part.name}${part.cn ? `（${part.name}）` : ""}`),
+        el("span", "cost", String(part.cost).trim() ? `本¥${part.cost}` : "本—"),
         el("b", "", String(part.sell).trim() ? `¥${part.sell}` : ""));
       return { check, label };
     }).map(({ check, label }) => {
@@ -169,11 +170,28 @@
     qty.placeholder = "数量";
     const add = el("button", "", "加入报价");
     add.type = "button";
+    // 成本只在这里给自己看，不进规格和报价
+    const profit = el("div", "cost");
+    const showCost = () => {
+      const picked = p.parts.filter(x => chosen().includes(x.name));
+      if (p.parts.length && !picked.length) { profit.textContent = ""; return; }
+      const costs = (p.parts.length ? picked.map(x => x.cost) : [p.cost]).map(parseFloat);
+      const known = costs.filter(n => n >= 0);
+      const total = known.reduce((sum, n) => sum + n, 0);
+      const unfilled = costs.length - known.length;
+      const sell = parseFloat(price.value);
+      profit.textContent = !known.length ? "成本未填"
+        : unfilled ? `成本至少 ¥${total.toFixed(2)}（${unfilled} 项没填）`
+        : `成本 ¥${total.toFixed(2)}${sell > 0 ? ` · 利润 ¥${(sell - total).toFixed(2)}（${Math.round((sell - total) / sell * 100)}%）` : ""}`;
+    };
+    price.addEventListener("input", showCost);
+    showCost();
     const comboKey = () => [p.id, ...chosen()].join("|");
     // 单价：这个组合以前填过就用记住的价，否则按部件相加
     partBoxes.forEach(check => check.addEventListener("change", async () => {
       const { wbCombo = {} } = await chrome.storage.local.get(["wbCombo"]);
       price.value = wbCombo[comboKey()] || WorkbenchAssist.partsPrice(p.parts, chosen());
+      showCost();
     }));
     add.addEventListener("click", async () => {
       const count = Number(qty.value);
@@ -187,6 +205,7 @@
       renderQuote();
     });
     quoteRow.append(price, qty, add);
+    box.append(profit);
     box.append(quoteRow);
     return box;
   }
