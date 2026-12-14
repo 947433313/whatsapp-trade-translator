@@ -14,9 +14,30 @@
       total += amount;
       const pcs = parseInt(item.pcsPerCtn, 10);
       const cartons = pcs > 0 && qty % pcs === 0 ? ` (${qty / pcs} CTN)` : "";
-      return `${item.model}: ${money(price)} RMB/${String(item.unit || "PCS").toUpperCase()} x ${qty} = ${money(amount)} RMB${cartons}`;
+      const config = item.parts?.length ? ` (${item.parts.join(" + ")})` : "";
+      return `${item.model}${config}: ${money(price)} RMB/${String(item.unit || "PCS").toUpperCase()} x ${qty} = ${money(amount)} RMB${cartons}`;
     });
     return ["Quotation (RMB)", ...lines, `Total: ${money(total)} RMB`].join("\n");
+  }
+
+  // 只写客户选中的部件；描述里其他的说明行保留
+  function specFor(p, chosen) {
+    const names = new Set((p.parts || []).map(x => x.name.trim().toLowerCase()));
+    const extra = String(p.desc || "").split(/\r?\n/).map(l => l.trim())
+      .filter(l => l && !names.has(l.replace(/\s*[×*]\s*\d+$/, "").trim().toLowerCase()));
+    return [
+      `Art No.: ${p.model}`,
+      ...extra,
+      ...chosen.map(name => `${name} × 1`),
+      p.pcsPerCtn ? `Packing: ${p.pcsPerCtn} ${String(p.unit || "PCS").toUpperCase()}/CTN` : ""
+    ].filter(Boolean).join("\n");
+  }
+
+  // 所选部件卖价相加；有一个没填价就算不出来
+  function partsPrice(parts, chosen) {
+    const picked = (parts || []).filter(x => chosen.includes(x.name));
+    if (!picked.length || picked.some(x => String(x.sell ?? "").trim() === "" || isNaN(parseFloat(x.sell)))) return "";
+    return (picked.reduce((sum, x) => sum + Math.round(parseFloat(x.sell) * 100), 0) / 100).toFixed(2);
   }
 
   function scrub(text) {
@@ -50,5 +71,5 @@
     ].join("\n");
   }
 
-  root.WorkbenchAssist = { quoteText, advisorPrompt, scrub, SCENES };
+  root.WorkbenchAssist = { quoteText, specFor, partsPrice, advisorPrompt, scrub, SCENES };
 })(globalThis);

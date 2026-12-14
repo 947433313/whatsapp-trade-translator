@@ -23,3 +23,24 @@ test("advisor question carries the scene, the business and the scrubbed message"
   assert.match(prompt, /太阳能风扇/);
   assert.match(prompt, /too expensive, \[邮箱\]/);
 });
+
+const ly = { model: "LY-01", unit: "set", pcsPerCtn: "16", desc: "8\" Fan\nStrong wind", parts: [
+  { name: "8\" Fan", sell: "20" }, { name: "8\" Oscillating Fan", sell: "24" }, { name: "Battery 12000mAh", sell: "15.5" }, { name: "Color box", sell: "" }] };
+
+test("spec lists only the chosen parts plus other description lines", () => {
+  const { specFor } = globalThis.WorkbenchAssist;
+  assert.equal(specFor(ly, ["8\" Fan", "Battery 12000mAh"]),
+    "Art No.: LY-01\nStrong wind\n8\" Fan × 1\nBattery 12000mAh × 1\nPacking: 16 SET/CTN");
+});
+
+test("unit price is the sum of chosen parts, unknown if any part has no price", () => {
+  const { partsPrice } = globalThis.WorkbenchAssist;
+  assert.equal(partsPrice(ly.parts, ["8\" Fan", "Battery 12000mAh"]), "35.50");
+  assert.equal(partsPrice(ly.parts, ["8\" Fan", "Color box"]), "");
+  assert.equal(partsPrice(ly.parts, []), "");
+});
+
+test("quote line names the chosen configuration", () => {
+  const text = quoteText([{ model: "LY-01", parts: ["8\" Fan", "Battery 12000mAh"], price: "35.5", unit: "set", qty: 16, pcsPerCtn: "16" }]);
+  assert.match(text, /LY-01 \(8" Fan \+ Battery 12000mAh\): 35\.50 RMB\/SET x 16 = 568\.00 RMB \(1 CTN\)/);
+});

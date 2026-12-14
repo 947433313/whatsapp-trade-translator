@@ -8427,11 +8427,19 @@
       if (no) no.textContent = state.fields.piNo;
       switchView("sheet");
     }
-    items.forEach(({ id, qty }) => {
+    items.forEach(({ id, qty, price, parts = [] }) => {
       const prod = productsCache.find(p => p.id === id);
       if (!prod) return;
       insertProductToSheet(prod);
-      state.items[state.items.length - 1].qty = String(qty);
+      const row = state.items[state.items.length - 1];
+      row.qty = String(qty);
+      if (price) row.price = Number(price).toFixed(2);
+      if (!parts.length) return;
+      // 只保留客户选中的部件
+      const picked = (prod.components || []).filter(c => parts.includes(String(c.name || "").trim()));
+      row.desc = parts.map(name => `${name} × 1`).join("\n");
+      row.cost = picked.length && picked.every(c => parseFloat(c.cost) >= 0)
+        ? picked.reduce((sum, c) => sum + parseFloat(c.cost), 0).toFixed(2) : "";
     });
     renderItems();
     saveState();

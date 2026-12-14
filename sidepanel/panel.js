@@ -67,9 +67,24 @@
     const title = el("div", "row");
     title.style.marginTop = "0";
     title.append(el("b", "", p.model), el("span", "", p.category),
-      p.price ? el("span", "", `卖价 ${p.price}`) : el("span", "warn", "缺价格"),
+      p.parts.length ? el("span", "", "勾配置定价") : p.price ? el("span", "", `卖价 ${p.price}`) : el("span", "warn", "缺价格"),
       el("span", "", p.pcsPerCtn ? `${p.pcsPerCtn}/箱` : ""));
-    box.append(title, el("div", "spec", p.spec));
+    const partList = el("div", "parts");
+    const chosen = () => partBoxes.filter(c => c.checked).map(c => c.value);
+    const currentSpec = () => p.parts.length ? (chosen().length ? WorkbenchAssist.specFor(p, chosen()) : "") : p.spec;
+    const partBoxes = p.parts.map(part => {
+      const label = el("label", "part");
+      const check = el("input");
+      check.type = "checkbox";
+      check.value = part.name;
+      label.append(check, el("span", "", `${part.cn || part.name}${part.cn ? `（${part.name}）` : ""}`),
+        el("b", "", String(part.sell).trim() ? `¥${part.sell}` : ""));
+      return { check, label };
+    }).map(({ check, label }) => {
+      partList.append(label);
+      return check;
+    });
+    box.append(title, p.parts.length ? partList : el("div", "spec", p.spec));
 
     const pics = el("div", "row");
     const checks = p.images.map((image, i) => {
@@ -123,8 +138,9 @@
     const spec = el("button", "", "插入规格");
     spec.type = "button";
     spec.addEventListener("click", async () => {
+      if (!currentSpec()) { status("请先勾选配置", true); return; }
       try {
-        await toChat({ type: "WB_INSERT", text: p.spec });
+        await toChat({ type: "WB_INSERT", text: currentSpec() });
         await remember(p.id);
         status("规格已填进输入框，发送前请检查");
       } catch (error) {
@@ -133,26 +149,44 @@
     });
     const copy = el("button", "", "复制规格");
     copy.type = "button";
-    copy.addEventListener("click", () => navigator.clipboard.writeText(p.spec).then(() => status("已复制"), () => status("复制失败", true)));
+    copy.addEventListener("click", () => {
+      if (!currentSpec()) { status("请先勾选配置", true); return; }
+      navigator.clipboard.writeText(currentSpec()).then(() => status("已复制"), () => status("复制失败", true));
+    });
     buttons.append(send, spec, copy);
     box.append(buttons);
 
     const quoteRow = el("div", "row");
+    const price = el("input", "qty");
+    price.type = "number";
+    price.min = "0";
+    price.step = "0.01";
+    price.placeholder = "单价¥";
+    if (!p.parts.length) price.value = parseFloat(p.price) > 0 ? p.price : "";
     const qty = el("input", "qty");
     qty.type = "number";
     qty.min = "1";
     qty.placeholder = "数量";
     const add = el("button", "", "加入报价");
     add.type = "button";
-    add.disabled = !(parseFloat(p.price) > 0);
-    add.title = add.disabled ? "缺价格，不能报价" : "";
-    add.addEventListener("click", () => {
+    const comboKey = () => [p.id, ...chosen()].join("|");
+    // 单价：这个组合以前填过就用记住的价，否则按部件相加
+    partBoxes.forEach(check => check.addEventListener("change", async () => {
+      const { wbCombo = {} } = await chrome.storage.local.get(["wbCombo"]);
+      price.value = wbCombo[comboKey()] || WorkbenchAssist.partsPrice(p.parts, chosen());
+    }));
+    add.addEventListener("click", async () => {
       const count = Number(qty.value);
+      if (p.parts.length && !chosen().length) { status("请先勾选配置", true); return; }
+      if (!(parseFloat(price.value) > 0)) { status("缺价格：请填单价", true); return; }
       if (!Number.isInteger(count) || count <= 0) { status("请先填数量", true); return; }
-      quote.set(p.id, { id: p.id, model: p.model, price: p.price, unit: p.unit, pcsPerCtn: p.pcsPerCtn, qty: count });
+      const { wbCombo = {} } = await chrome.storage.local.get(["wbCombo"]);
+      if (p.parts.length) await chrome.storage.local.set({ wbCombo: { ...wbCombo, [comboKey()]: price.value } });
+      quote.set(comboKey(), { key: comboKey(), id: p.id, model: p.model, parts: chosen(), price: price.value, unit: p.unit, pcsPerCtn: p.pcsPerCtn, qty: count });
+      status("");
       renderQuote();
     });
-    quoteRow.append(qty, add);
+    quoteRow.append(price, qty, add);
     box.append(quoteRow);
     return box;
   }
@@ -183,8 +217,8 @@
       const row = el("div", "row");
       const remove = el("button", "", "移除");
       remove.type = "button";
-      remove.addEventListener("click", () => { quote.delete(item.id); renderQuote(); });
-      row.append(el("span", "", `${item.model} × ${item.qty}`), remove);
+      remove.addEventListener("click", () => { quote.delete(item.key); renderQuote(); });
+      row.append(el("span", "", `${item.model}${item.parts.length ? `（${item.parts.length} 件配置）` : ""} ¥${item.price} × ${item.qty}`), remove);
       return row;
     }));
     byId("quotePreview").textContent = quote.size ? WorkbenchAssist.quoteText([...quote.values()]) : "";
@@ -199,7 +233,7 @@
     }
   });
   byId("quoteSheet").addEventListener("click", async () => {
-    await chrome.storage.local.set({ wbQuote: [...quote.values()].map(({ id, qty }) => ({ id, qty })) });
+    await chrome.storage.local.set({ wbQuote: [...quote.values()].map(({ id, qty, price, parts }) => ({ id, qty, price, parts })) });
     chrome.tabs.create({ url: chrome.runtime.getURL("workbench/index.html#quote") });
   });
   byId("quoteClear").addEventListener("click", () => { quote.clear(); renderQuote(); });
