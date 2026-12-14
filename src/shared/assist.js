@@ -2,22 +2,31 @@
 (function (root) {
   const money = n => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  // 价格只用产品库里填的（人民币）
-  function quoteText(items) {
+  // 价格只用产品库或手填的（人民币）。*星号* 在 WhatsApp 里显示为粗体
+  function quoteText(items, date = new Date()) {
     let total = 0;
-    const lines = items.map(item => {
+    const blocks = items.map((item, index) => {
       const price = parseFloat(item.price);
       const qty = Number(item.qty);
       if (!(price > 0)) throw new Error(`${item.model} 缺价格，请先在工作台填写卖价`);
       if (!Number.isInteger(qty) || qty <= 0) throw new Error(`${item.model} 请填数量`);
       const amount = Math.round(price * 100) * qty / 100;
       total += amount;
+      const unit = String(item.unit || "PCS").toUpperCase();
       const pcs = parseInt(item.pcsPerCtn, 10);
-      const cartons = pcs > 0 && qty % pcs === 0 ? ` (${qty / pcs} CTN)` : "";
-      const config = item.parts?.length ? ` (${item.parts.join(" + ")})` : "";
-      return `${item.model}${config}: ${money(price)} RMB/${String(item.unit || "PCS").toUpperCase()} x ${qty} = ${money(amount)} RMB${cartons}`;
+      const cartons = pcs > 0 && qty % pcs === 0 ? ` = ${qty / pcs} CTN` : "";
+      return [
+        `*${index + 1}. ${item.model}*`,
+        ...(item.parts || []).map(name => `• ${name.replace(/\s+/g, " ")}`),
+        "",
+        `Unit price: RMB ${money(price)} / ${unit}`,
+        `Quantity: ${qty.toLocaleString("en-US")} ${unit}${cartons}`,
+        pcs > 0 ? `Packing: ${pcs} ${unit}/CTN` : null,
+        `Amount: RMB ${money(amount)}`
+      ].filter(line => line !== null).join("\n");
     });
-    return ["Quotation (RMB)", ...lines, `Total: ${money(total)} RMB`].join("\n");
+    const day = date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    return [`*QUOTATION*\nDate: ${day}`, ...blocks, `━━━━━━━━━━━━\n*TOTAL: RMB ${money(total)}*`].join("\n\n");
   }
 
   // 只写客户选中的部件；描述里其他的说明行保留

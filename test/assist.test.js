@@ -3,9 +3,9 @@ const assert = require("node:assert/strict");
 require("../src/shared/assist.js");
 const { quoteText, advisorPrompt, scrub } = globalThis.WorkbenchAssist;
 
-test("quote uses library prices, totals and cartons", () => {
-  const text = quoteText([{ model: "F05", price: "40.7", unit: "set", qty: 160, pcsPerCtn: "16" }, { model: "B1", price: "2", qty: 10 }]);
-  assert.equal(text, "Quotation (RMB)\nF05: 40.70 RMB/SET x 160 = 6,512.00 RMB (10 CTN)\nB1: 2.00 RMB/PCS x 10 = 20.00 RMB\nTotal: 6,532.00 RMB");
+test("quote is laid out as a titled list with a bold total", () => {
+  const text = quoteText([{ model: "F05", price: "40.7", unit: "set", qty: 160, pcsPerCtn: "16" }, { model: "B1", price: "2", qty: 10 }], new Date(2026, 11, 14));
+  assert.equal(text, "*QUOTATION*\nDate: 14 Dec 2026\n\n*1. F05*\n\nUnit price: RMB 40.70 / SET\nQuantity: 160 SET = 10 CTN\nPacking: 16 SET/CTN\nAmount: RMB 6,512.00\n\n*2. B1*\n\nUnit price: RMB 2.00 / PCS\nQuantity: 10 PCS\nAmount: RMB 20.00\n\n━━━━━━━━━━━━\n*TOTAL: RMB 6,532.00*");
 });
 
 test("a missing price or quantity can never be quoted", () => {
@@ -40,7 +40,7 @@ test("unit price is the sum of chosen parts, unknown if any part has no price", 
   assert.equal(partsPrice(ly.parts, []), "");
 });
 
-test("quote line names the chosen configuration", () => {
-  const text = quoteText([{ model: "LY-01", parts: ["8\" Fan", "Battery 12000mAh"], price: "35.5", unit: "set", qty: 16, pcsPerCtn: "16" }]);
-  assert.match(text, /LY-01 \(8" Fan \+ Battery 12000mAh\): 35\.50 RMB\/SET x 16 = 568\.00 RMB \(1 CTN\)/);
+test("chosen parts are listed one per line", () => {
+  const text = quoteText([{ model: "LY-01", parts: ["8\" Fan", "Battery  12000mAh"], price: "35.5", unit: "set", qty: 16, pcsPerCtn: "16" }]);
+  assert.match(text, /\*1\. LY-01\*\n• 8" Fan\n• Battery 12000mAh\n\nUnit price: RMB 35\.50 \/ SET/);
 });
