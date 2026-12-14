@@ -16,7 +16,8 @@ const STORAGE_KEYS = [
   "promptMode",
   "customPrompt",
   "autoReadContext",
-  "enableTripleSpace"
+  "enableTripleSpace",
+  "reviewBeforeSend"
 ];
 
 const MAX_REQUEST_ATTEMPTS = 2;

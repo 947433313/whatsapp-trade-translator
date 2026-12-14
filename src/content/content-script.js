@@ -14,6 +14,7 @@
   const MATERIAL_DOCK_ID = "wgtt-material-dock";
   const MATERIAL_STORAGE_KEY = "materialLibrary";
   const STATUS_ID = "wgtt-status";
+  const REVIEW_ID = "wgtt-draft-review";
   const tripleSpaceTracker = spaceTrigger.createTripleSpaceTracker({ windowMs: 1200 });
   let isTranslating = false;
   let isCustomerTranslating = false;
@@ -130,6 +131,43 @@
     renderMaterialPanel();
   }
 
+  // 译文先给用户核对：下面附回译，点「使用」才写进输入框
+  function showDraftReview({ english, settings, accept, retry }) {
+    const footer = getEditor()?.closest("footer");
+    if (!footer) return;
+    document.getElementById(REVIEW_ID)?.remove();
+    const box = document.createElement("div");
+    box.id = REVIEW_ID;
+    const line = (label, text) => {
+      const row = document.createElement("p");
+      const tag = document.createElement("b");
+      tag.textContent = label;
+      const body = document.createElement("span");
+      body.textContent = text;
+      row.append(tag, body);
+      box.appendChild(row);
+      return body;
+    };
+    line("英文", english);
+    const back = line("回译", "正在回译…");
+    const buttons = document.createElement("div");
+    [["使用", accept], ["重新翻", retry], ["取消", () => setStatus("已保留中文草稿。", false)]].forEach(([label, action]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        box.remove();
+        action();
+      });
+      buttons.appendChild(button);
+    });
+    box.appendChild(buttons);
+    footer.appendChild(box);
+    sendCustomerTranslationRequest(english, settings, "me")
+      .then((result) => { back.textContent = result?.precise || "回译没有返回内容"; })
+      .catch((error) => { back.textContent = `回译失败：${error.message}`; });
+  }
+
   async function translateDraft() {
     if (isTranslating) return;
     const editor = getEditor();
@@ -176,11 +214,23 @@
           return;
         }
 
-        dom.replaceEditorText(editor, response.translation).then((replaced) => {
-          setStatus(replaced ? "已翻译。" : "翻译完成，但写入输入框失败。", !replaced);
-        }).catch((error) => {
-          setStatus(describeCaughtError(error, "翻译完成，但写入输入框失败。"), true);
-        });
+        const write = () => {
+          if (getEditor() !== editor || readRawDraft() !== originalDraft) {
+            setStatus("草稿或聊天已变化，已保留当前内容；需要时请重新翻译。", true);
+            return Promise.resolve();
+          }
+          return dom.replaceEditorText(editor, response.translation).then((replaced) => {
+            setStatus(replaced ? "已翻译。" : "翻译完成，但写入输入框失败。", !replaced);
+          }).catch((error) => {
+            setStatus(describeCaughtError(error, "翻译完成，但写入输入框失败。"), true);
+          });
+        };
+        if (!settings.reviewBeforeSend) {
+          write();
+          return;
+        }
+        setStatus("请核对后点「使用」。", false);
+        showDraftReview({ english: response.translation, settings, accept: write, retry: translateDraft });
       });
     } catch (error) {
       isTranslating = false;
@@ -370,6 +420,16 @@
     bar.className = "wgtt-material-actions";
     bar.setAttribute("aria-label", "WhatsApp 外贸翻译工具条");
     return bar;
+  }
+
+  function createMoreButton(bar) {
+    const button = document.createElement("button");
+    button.id = "wgtt-more-button";
+    button.type = "button";
+    button.textContent = "⋯";
+    button.title = "全文翻译、全部取消";
+    button.addEventListener("click", () => { bar.dataset.more = bar.dataset.more === "true" ? "false" : "true"; });
+    return button;
   }
 
   function getActionBar(parent) {
@@ -826,6 +886,7 @@
     if (!document.getElementById(CANCEL_ALL_BUTTON_ID)) actionBar.appendChild(createCancelAllButton());
     if (!document.getElementById(TRANSLATE_ALL_BUTTON_ID)) actionBar.appendChild(createTranslateAllButton());
     if (!document.getElementById(BUTTON_ID)) actionBar.appendChild(createButton());
+    if (!document.getElementById("wgtt-more-button")) actionBar.appendChild(createMoreButton(actionBar));
     dom.upsertMessageTranslateButtons(document, translateMessageNode);
     dom.restoreCustomerTranslations(document, customerTranslationCache);
     dom.syncMessageTranslateButtonStates(document);
@@ -846,6 +907,12 @@
 
     event.preventDefault();
     translateDraft();
+  }, true);
+
+  // 点译文卡片展开或收起解读
+  document.addEventListener("click", (event) => {
+    const card = event.target.closest?.(".wgtt-message-translation");
+    if (card) card.toggleAttribute("data-open");
   }, true);
 
   document.addEventListener("mouseup", () => {

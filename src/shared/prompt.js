@@ -14,7 +14,8 @@
     promptMode: "append",
     customPrompt: "",
     autoReadContext: true,
-    enableTripleSpace: false
+    enableTripleSpace: false,
+    reviewBeforeSend: true
   };
 
   const STYLE_GUIDES = {
@@ -99,7 +100,8 @@
       promptMode,
       customPrompt: normalizeCustomPrompt(input.customPrompt),
       autoReadContext: input.autoReadContext !== false,
-      enableTripleSpace: input.enableTripleSpace === true
+      enableTripleSpace: input.enableTripleSpace === true,
+      reviewBeforeSend: input.reviewBeforeSend !== false
     };
   }
 

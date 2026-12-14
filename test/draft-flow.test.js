@@ -28,7 +28,8 @@ function setup(options = {}) {
         return true;
       }
     },
-    refreshSettings: async () => ({ autoReadContext: false }),
+    refreshSettings: async () => ({ autoReadContext: false, reviewBeforeSend: Boolean(options.review) }),
+    showDraftReview: (request) => options.reviews.push(request),
     updateButtonState: () => {},
     setStatus: (...args) => statuses.push(args),
     chrome: { runtime: { sendMessage: (_message, callback) => { respond = callback; } } },
@@ -99,4 +100,29 @@ test("a failed editor write reports an error instead of losing the failure", asy
   assert.equal(flow.editor.text, "原始草稿");
   assert.match(flow.statuses.at(-1)[0], /输入框写入异常/);
   assert.equal(flow.statuses.at(-1)[1], true);
+});
+
+test("with review on, the draft stays Chinese until the user accepts", async () => {
+  const reviews = [];
+  const flow = setup({ review: true, reviews });
+  await flow.run();
+  flow.respond("Translated draft");
+  await Promise.resolve();
+
+  assert.equal(flow.writes.length, 0);
+  assert.equal(reviews.length, 1);
+  await reviews[0].accept();
+  assert.equal(flow.editor.text, "Translated draft");
+});
+
+test("accepting a review after the draft changed does not overwrite it", async () => {
+  const reviews = [];
+  const flow = setup({ review: true, reviews });
+  await flow.run();
+  flow.respond("Translated draft");
+  await Promise.resolve();
+  flow.editor.value = "改过了";
+  await reviews[0].accept();
+
+  assert.equal(flow.writes.length, 0);
 });

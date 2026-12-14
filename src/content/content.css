@@ -503,6 +503,23 @@ footer:has(> #wgtt-material-dock) {
   border-top: 1px solid rgba(113, 184, 172, 0.18);
 }
 
+/* 解读默认收起 */
+.wgtt-message-translation { cursor: pointer; }
+.wgtt-message-translation:not([data-open]) .wgtt-message-translation-line--reading { display: none; }
+.wgtt-message-translation:not([data-open]) .wgtt-message-translation-line--precise::after { content: "  ▾"; opacity: 0.6; }
+
+/* 全文译、全取消收进「⋯」 */
+#wgtt-action-bar:not([data-more="true"]) #wgtt-translate-all-button,
+#wgtt-action-bar:not([data-more="true"]) #wgtt-cancel-all-button { display: none; }
+#wgtt-more-button { pointer-events: auto; cursor: pointer; border: 0; border-radius: 6px; width: 28px; height: 24px; background: #475569; color: #ffffff; }
+
+#wgtt-draft-review { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 48px); z-index: 2147483646; padding: 10px 12px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); font: 13px/1.5 system-ui, -apple-system, sans-serif; max-height: 40vh; overflow: auto; }
+#wgtt-draft-review p { display: flex; gap: 8px; margin: 0 0 6px; white-space: pre-wrap; }
+#wgtt-draft-review b { flex: none; color: #0f766e; }
+#wgtt-draft-review div { display: flex; gap: 8px; justify-content: flex-end; }
+#wgtt-draft-review button { cursor: pointer; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 12px; background: #ffffff; color: #0f172a; }
+#wgtt-draft-review button:first-child { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+
 .wgtt-message-translation-line--precise {
   color: #e7fffb;
   font-size: 13.5px;

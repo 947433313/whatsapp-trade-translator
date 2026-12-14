@@ -10,6 +10,7 @@
     customPrompt: document.getElementById("customPrompt"),
     autoReadContext: document.getElementById("autoReadContext"),
     enableTripleSpace: document.getElementById("enableTripleSpace"),
+    reviewBeforeSend: document.getElementById("reviewBeforeSend"),
     resetPrompt: document.getElementById("resetPrompt"),
     testApi: document.getElementById("testApi"),
     testApiQuick: document.getElementById("testApiQuick"),
@@ -99,7 +100,8 @@
       promptMode: fields.promptMode.value,
       customPrompt: fields.customPrompt.value,
       autoReadContext: fields.autoReadContext.checked,
-      enableTripleSpace: fields.enableTripleSpace.checked
+      enableTripleSpace: fields.enableTripleSpace.checked,
+      reviewBeforeSend: fields.reviewBeforeSend.checked
     });
   }
 
@@ -135,7 +137,8 @@
       "promptMode",
       "customPrompt",
       "autoReadContext",
-      "enableTripleSpace"
+      "enableTripleSpace",
+      "reviewBeforeSend"
     ]);
     const settings = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(data);
 
@@ -149,6 +152,7 @@
     fields.customPrompt.value = settings.customPrompt;
     fields.autoReadContext.checked = settings.autoReadContext;
     fields.enableTripleSpace.checked = settings.enableTripleSpace;
+    fields.reviewBeforeSend.checked = settings.reviewBeforeSend;
 
     updateSummary();
     markSaved();
@@ -181,7 +185,8 @@
       promptMode: settings.promptMode,
       customPrompt: settings.customPrompt,
       autoReadContext: settings.autoReadContext,
-      enableTripleSpace: settings.enableTripleSpace
+      enableTripleSpace: settings.enableTripleSpace,
+      reviewBeforeSend: settings.reviewBeforeSend
     });
 
     updateSummary();
@@ -392,7 +397,8 @@
     fields.promptMode,
     fields.customPrompt,
     fields.autoReadContext,
-    fields.enableTripleSpace
+    fields.enableTripleSpace,
+    fields.reviewBeforeSend
   ].forEach((field) => {
     field.addEventListener("input", () => {
       updateSummary();
