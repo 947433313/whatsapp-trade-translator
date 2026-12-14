@@ -11,6 +11,7 @@
     autoReadContext: document.getElementById("autoReadContext"),
     enableTripleSpace: document.getElementById("enableTripleSpace"),
     reviewBeforeSend: document.getElementById("reviewBeforeSend"),
+    autoTranslateIncoming: document.getElementById("autoTranslateIncoming"),
     resetPrompt: document.getElementById("resetPrompt"),
     testApi: document.getElementById("testApi"),
     testApiQuick: document.getElementById("testApiQuick"),
@@ -101,7 +102,8 @@
       customPrompt: fields.customPrompt.value,
       autoReadContext: fields.autoReadContext.checked,
       enableTripleSpace: fields.enableTripleSpace.checked,
-      reviewBeforeSend: fields.reviewBeforeSend.checked
+      reviewBeforeSend: fields.reviewBeforeSend.checked,
+      autoTranslateIncoming: fields.autoTranslateIncoming.checked
     });
   }
 
@@ -138,7 +140,8 @@
       "customPrompt",
       "autoReadContext",
       "enableTripleSpace",
-      "reviewBeforeSend"
+      "reviewBeforeSend",
+      "autoTranslateIncoming"
     ]);
     const settings = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(data);
 
@@ -153,6 +156,7 @@
     fields.autoReadContext.checked = settings.autoReadContext;
     fields.enableTripleSpace.checked = settings.enableTripleSpace;
     fields.reviewBeforeSend.checked = settings.reviewBeforeSend;
+    fields.autoTranslateIncoming.checked = settings.autoTranslateIncoming;
 
     updateSummary();
     markSaved();
@@ -186,7 +190,8 @@
       customPrompt: settings.customPrompt,
       autoReadContext: settings.autoReadContext,
       enableTripleSpace: settings.enableTripleSpace,
-      reviewBeforeSend: settings.reviewBeforeSend
+      reviewBeforeSend: settings.reviewBeforeSend,
+      autoTranslateIncoming: settings.autoTranslateIncoming
     });
 
     updateSummary();
@@ -398,7 +403,8 @@
     fields.customPrompt,
     fields.autoReadContext,
     fields.enableTripleSpace,
-    fields.reviewBeforeSend
+    fields.reviewBeforeSend,
+    fields.autoTranslateIncoming
   ].forEach((field) => {
     field.addEventListener("input", () => {
       updateSummary();

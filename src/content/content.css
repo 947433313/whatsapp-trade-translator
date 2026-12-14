@@ -419,3 +419,6 @@ footer:has(> #wgtt-material-dock) {
 #wgtt-draft-review[data-english] span { flex: 1; }
 #wgtt-draft-review[data-english] button { flex: none; border: 0; padding: 0 4px; background: transparent; color: #64748b; font-size: 16px; }
 #wgtt-draft-review[data-english] #wgtt-restore-button { font-size: 12px; color: #0f766e; }
+
+/* 自己发的消息发之前已经看过中文，不再显示「中」 */
+.wgtt-inline-message-translate-button[data-side="outgoing"] { display: none !important; }

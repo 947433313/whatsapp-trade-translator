@@ -8371,6 +8371,14 @@
       } else {
         document.getElementById("trBack").textContent = "";
         out.value = "";
+        // 扩展里和 WhatsApp 用同一套翻译规则，中文含义随译文一起返回
+        if (typeof chrome !== "undefined" && chrome.runtime?.id) {
+          const shared = await chrome.runtime.sendMessage({ type: "EVAL_TRANSLATE", draftText: input });
+          if (!shared?.ok) throw new Error(shared?.error || "扩展没有响应");
+          out.value = shared.translation;
+          document.getElementById("trBack").textContent = shared.meaning ? "回译核对：\n" + shared.meaning : "";
+          return;
+        }
         const res = await callAiChat("把用户的中文翻成地道、礼貌、简洁的外贸英文（适合 WhatsApp）。只输出英文译文。不得添加原文没有的价格、数量、日期或承诺。", input, { tier: "pro", temperature: 0.2 });
         out.value = res.content.trim();
         // 回译单独请求，只给英文，才能真正起到核对作用

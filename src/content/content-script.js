@@ -395,6 +395,33 @@
     return Array.from(messageNode?.children || []).some((child) => child?.className === "wgtt-message-translation");
   }
 
+  const autoAttempted = new Set();
+  let autoRunning = false;
+
+  // 开关打开时给最近几条客户消息自动出中文；每条只试一次，取消后不再自动翻
+  async function autoTranslateIncoming() {
+    if (!cachedSettings.autoTranslateIncoming || autoRunning) return;
+    autoRunning = true;
+    try {
+      for (const item of dom.getVisibleIncomingMessageItems(document, 3)) {
+        const key = dom.getMessageCacheKey(item.node);
+        if (!key || autoAttempted.has(key) || !item.text || /[\u3400-\u9fff]/.test(item.text) || hasCustomerTranslation(item.node)) continue;
+        autoAttempted.add(key);
+        try {
+          const translation = await sendCustomerTranslationRequest(item.text, cachedSettings, "customer", item.node);
+          if (dom.insertCustomerTranslation(item.node, translation)) {
+            rememberCustomerTranslation(item.node, translation);
+            dom.syncMessageTranslateButtonStates(document);
+          }
+        } catch (error) {
+          setStatus(`自动翻译失败：${error.message}`, true);
+        }
+      }
+    } finally {
+      autoRunning = false;
+    }
+  }
+
   async function translateVisibleCustomerMessages() {
     if (isCustomerTranslating) return;
     const items = dom.getVisibleIncomingMessageItems(document, 8)
@@ -980,6 +1007,7 @@
     dom.syncMessageTranslateButtonStates(document);
     updateButtonState();
     dropStaleMeaning();
+    autoTranslateIncoming();
   }
 
   document.addEventListener("keydown", async (event) => {
@@ -1018,6 +1046,8 @@
     if (
       changes[MATERIAL_STORAGE_KEY] ||
       changes.enableTripleSpace ||
+        changes.autoTranslateIncoming ||
+        changes.reviewBeforeSend ||
         changes.autoReadContext ||
         changes.contextLimit ||
         changes.baseUrl ||

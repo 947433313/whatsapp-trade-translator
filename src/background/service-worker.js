@@ -18,7 +18,8 @@ const STORAGE_KEYS = [
   "customPrompt",
   "autoReadContext",
   "enableTripleSpace",
-  "reviewBeforeSend"
+  "reviewBeforeSend",
+  "autoTranslateIncoming"
 ];
 
 const MAX_REQUEST_ATTEMPTS = 2;
