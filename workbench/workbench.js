@@ -8428,7 +8428,7 @@
       if (no) no.textContent = state.fields.piNo;
       switchView("sheet");
     }
-    items.forEach(({ id, qty, price, parts = [] }) => {
+    items.forEach(({ id, qty, price, parts = [], counts = {} }) => {
       const prod = productsCache.find(p => p.id === id);
       if (!prod) return;
       insertProductToSheet(prod);
@@ -8441,9 +8441,9 @@
       if (!parts.length) return;
       // 只保留客户选中的部件
       const picked = (prod.components || []).filter(c => parts.includes(String(c.name || "").trim()));
-      row.desc = parts.map(name => `${name} × 1`).join("\n");
+      row.desc = parts.map(name => `${name} × ${counts[name] || 1}`).join("\n");
       row.cost = picked.length && picked.every(c => parseFloat(c.cost) >= 0)
-        ? convert(picked.reduce((sum, c) => sum + parseFloat(c.cost), 0)).toFixed(2) : "";
+        ? convert(picked.reduce((sum, c) => sum + parseFloat(c.cost) * (counts[String(c.name).trim()] || 1), 0)).toFixed(2) : "";
     });
     renderItems();
     saveState();

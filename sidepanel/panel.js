@@ -70,8 +70,11 @@
       p.parts.length ? el("span", "", "勾配置定价") : p.price ? el("span", "", `卖价 ${p.price}`) : el("span", "warn", "缺价格"),
       el("span", "", p.pcsPerCtn ? `${p.pcsPerCtn}/箱` : ""));
     const partList = el("div", "parts");
+    const countBoxes = new Map();
+    const countOf = name => Math.max(1, parseInt(countBoxes.get(name)?.value, 10) || 1);
+    const counts = () => Object.fromEntries(chosen().map(name => [name, countOf(name)]));
     const chosen = () => partBoxes.filter(c => c.checked).map(c => c.value);
-    const currentSpec = () => p.parts.length ? (chosen().length ? WorkbenchAssist.specFor(p, chosen()) : "") : p.spec;
+    const currentSpec = () => p.parts.length ? (chosen().length ? WorkbenchAssist.specFor(p, chosen(), counts()) : "") : p.spec;
     const partBoxes = p.parts.map(part => {
       const label = el("label", "part");
       const check = el("input");
@@ -80,6 +83,18 @@
       label.append(check, el("span", "", `${part.cn || part.name}${part.cn ? `（${part.name}）` : ""}`),
         el("span", "cost", String(part.cost).trim() ? `本¥${part.cost}` : "本—"),
         el("b", "", String(part.sell).trim() ? `¥${part.sell}` : ""));
+      const count = el("input", "count");
+      count.type = "number";
+      count.min = "1";
+      count.value = "1";
+      count.title = "个数";
+      countBoxes.set(part.name, count);
+      // 改个数就自动勾上
+      count.addEventListener("input", () => {
+        check.checked = true;
+        check.dispatchEvent(new Event("change"));
+      });
+      label.append(el("span", "times", "×"), count);
       return { check, label };
     }).map(({ check, label }) => {
       partList.append(label);
@@ -175,7 +190,7 @@
     const showCost = () => {
       const picked = p.parts.filter(x => chosen().includes(x.name));
       if (p.parts.length && !picked.length) { profit.textContent = ""; return; }
-      const costs = (p.parts.length ? picked.map(x => x.cost) : [p.cost]).map(parseFloat);
+      const costs = (p.parts.length ? picked.map(x => parseFloat(x.cost) * countOf(x.name)) : [parseFloat(p.cost)]);
       const known = costs.filter(n => n >= 0);
       const total = known.reduce((sum, n) => sum + n, 0);
       const unfilled = costs.length - known.length;
@@ -186,11 +201,11 @@
     };
     price.addEventListener("input", showCost);
     showCost();
-    const comboKey = () => [p.id, ...chosen()].join("|");
+    const comboKey = () => [p.id, ...chosen().map(name => countOf(name) > 1 ? `${name}×${countOf(name)}` : name)].join("|");
     // 单价：这个组合以前填过就用记住的价，否则按部件相加
     partBoxes.forEach(check => check.addEventListener("change", async () => {
       const { wbCombo = {} } = await chrome.storage.local.get(["wbCombo"]);
-      price.value = wbCombo[comboKey()] || WorkbenchAssist.partsPrice(p.parts, chosen());
+      price.value = wbCombo[comboKey()] || WorkbenchAssist.partsPrice(p.parts, chosen(), counts());
       showCost();
     }));
     add.addEventListener("click", async () => {
@@ -200,7 +215,7 @@
       if (!Number.isInteger(count) || count <= 0) { status("请先填数量", true); return; }
       const { wbCombo = {} } = await chrome.storage.local.get(["wbCombo"]);
       if (p.parts.length) await chrome.storage.local.set({ wbCombo: { ...wbCombo, [comboKey()]: price.value } });
-      quote.set(comboKey(), { key: comboKey(), id: p.id, model: p.model, parts: chosen(), price: price.value, unit: p.unit, pcsPerCtn: p.pcsPerCtn, qty: count });
+      quote.set(comboKey(), { key: comboKey(), id: p.id, model: p.model, parts: chosen(), counts: counts(), price: price.value, unit: p.unit, pcsPerCtn: p.pcsPerCtn, qty: count });
       status("");
       renderQuote();
     });
@@ -269,7 +284,7 @@
     }
   });
   byId("quoteSheet").addEventListener("click", async () => {
-    await chrome.storage.local.set({ wbQuoteCurrency: money().currency, wbQuote: [...quote.values()].map(({ id, qty, price, parts }) => ({ id, qty, price, parts })) });
+    await chrome.storage.local.set({ wbQuoteCurrency: money().currency, wbQuote: [...quote.values()].map(({ id, qty, price, parts, counts }) => ({ id, qty, price, parts, counts })) });
     chrome.tabs.create({ url: chrome.runtime.getURL("workbench/index.html#quote") });
   });
   byId("quoteClear").addEventListener("click", () => { quote.clear(); renderQuote(); });

@@ -51,3 +51,11 @@ test("USD quote converts the unit price once and totals from it", () => {
   assert.match(text, /\*TOTAL: USD 1,193\.60\*/);
   assert.throws(() => quoteText([{ model: "F05", price: "53", qty: 1 }], new Date(), { currency: "USD", rate: 0 }), /汇率/);
 });
+
+test("part counts flow into price, spec and quote", () => {
+  const { specFor, partsPrice } = globalThis.WorkbenchAssist;
+  const counts = { "Battery 12000mAh": 2 };
+  assert.equal(partsPrice(ly.parts, ["8\" Fan", "Battery 12000mAh"], counts), "51.00");
+  assert.match(specFor(ly, ["8\" Fan", "Battery 12000mAh"], counts), /8" Fan × 1\nBattery 12000mAh × 2/);
+  assert.match(quoteText([{ model: "LY-01", parts: ["8\" Fan", "Battery 12000mAh"], counts, price: "51", qty: 1 }]), /• 8" Fan\n• Battery 12000mAh × 2\n/);
+});
