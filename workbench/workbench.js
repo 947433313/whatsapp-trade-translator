@@ -8413,13 +8413,14 @@
   }
 
   // 从聊天侧边栏带过来的选品和数量
-  window.wbStartQuote = items => {
+  window.wbStartQuote = (items, currency) => {
     const dirty = htmlToPlainText(state.fields.buyerName) || state.items.some(i => i.model || i.desc || i.qty || i.price);
     if (dirty && !confirm("当前单据里还有内容。\n确定：新开一张报价单（未归档的内容会清掉）\n取消：把这些产品追加到当前单据")) {
       switchView("sheet");
     } else {
       state = createBlankState(true);
       state.docType = "QT";
+      state.currency = currency === "USD" ? "USD" : "CNY";
       applyFieldsToDOM();
       syncDocTypeUI(true);
       state.fields.piNo = generateNextDocNo();
@@ -8433,13 +8434,16 @@
       insertProductToSheet(prod);
       const row = state.items[state.items.length - 1];
       row.qty = String(qty);
-      if (price) row.price = Number(price).toFixed(2);
+      // 单据是美元时按工作台汇率换算（追加到已有单据时以单据币种为准）
+      const convert = value => state.currency === "USD" ? Number(value) / getFxRate() : Number(value);
+      if (price) row.price = convert(price).toFixed(2);
+      if (!parts.length && row.cost) row.cost = convert(row.cost).toFixed(2);
       if (!parts.length) return;
       // 只保留客户选中的部件
       const picked = (prod.components || []).filter(c => parts.includes(String(c.name || "").trim()));
       row.desc = parts.map(name => `${name} × 1`).join("\n");
       row.cost = picked.length && picked.every(c => parseFloat(c.cost) >= 0)
-        ? picked.reduce((sum, c) => sum + parseFloat(c.cost), 0).toFixed(2) : "";
+        ? convert(picked.reduce((sum, c) => sum + parseFloat(c.cost), 0)).toFixed(2) : "";
     });
     renderItems();
     saveState();

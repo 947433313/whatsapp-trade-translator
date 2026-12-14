@@ -44,3 +44,10 @@ test("chosen parts are listed one per line", () => {
   const text = quoteText([{ model: "LY-01", parts: ["8\" Fan", "Battery  12000mAh"], price: "35.5", unit: "set", qty: 16, pcsPerCtn: "16" }]);
   assert.match(text, /\*1\. LY-01\*\n• 8" Fan\n• Battery 12000mAh\n\nUnit price: RMB 35\.50 \/ SET/);
 });
+
+test("USD quote converts the unit price once and totals from it", () => {
+  const text = quoteText([{ model: "F05", price: "53", qty: 160, unit: "pcs" }], new Date(2026, 11, 14), { currency: "USD", rate: 7.1 });
+  assert.match(text, /Unit price: USD 7\.46 \/ PCS/);
+  assert.match(text, /\*TOTAL: USD 1,193\.60\*/);
+  assert.throws(() => quoteText([{ model: "F05", price: "53", qty: 1 }], new Date(), { currency: "USD", rate: 0 }), /汇率/);
+});

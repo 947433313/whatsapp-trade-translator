@@ -211,7 +211,20 @@
   const quote = new Map();
   const byId = id => document.getElementById(id);
 
+  // 汇率和工作台共用同一个设置
+  const FX_KEY = "trade_fx_rate_v1";
+  byId("quoteCurrency").value = localStorage.getItem("wb_quote_currency") || "RMB";
+  byId("quoteRate").value = localStorage.getItem(FX_KEY) || "7.10";
+  const money = () => ({ currency: byId("quoteCurrency").value, rate: Number(byId("quoteRate").value) });
+  const quoteMessage = () => WorkbenchAssist.quoteText([...quote.values()], new Date(), money());
+  ["quoteCurrency", "quoteRate"].forEach(id => byId(id).addEventListener("input", () => {
+    localStorage.setItem("wb_quote_currency", money().currency);
+    if (money().rate >= 0.1 && money().rate <= 100) localStorage.setItem(FX_KEY, String(money().rate));
+    renderQuote();
+  }));
+
   function renderQuote() {
+    byId("quoteRateBox").hidden = money().currency !== "USD";
     byId("quoteBox").hidden = !quote.size;
     byId("quoteItems").replaceChildren(...[...quote.values()].map(item => {
       const row = el("div", "row");
@@ -221,19 +234,23 @@
       row.append(el("span", "", `${item.model}${item.parts.length ? `（${item.parts.length} 件配置）` : ""} ¥${item.price} × ${item.qty}`), remove);
       return row;
     }));
-    byId("quotePreview").textContent = quote.size ? WorkbenchAssist.quoteText([...quote.values()]) : "";
+    try {
+      byId("quotePreview").textContent = quote.size ? quoteMessage() : "";
+    } catch (error) {
+      byId("quotePreview").textContent = error.message;
+    }
   }
 
   byId("quoteInsert").addEventListener("click", async () => {
     try {
-      await toChat({ type: "WB_INSERT", text: WorkbenchAssist.quoteText([...quote.values()]) });
+      await toChat({ type: "WB_INSERT", text: quoteMessage() });
       status("报价已填进输入框，核对后自己发送");
     } catch (error) {
       status(error.message, true);
     }
   });
   byId("quoteSheet").addEventListener("click", async () => {
-    await chrome.storage.local.set({ wbQuote: [...quote.values()].map(({ id, qty, price, parts }) => ({ id, qty, price, parts })) });
+    await chrome.storage.local.set({ wbQuoteCurrency: money().currency, wbQuote: [...quote.values()].map(({ id, qty, price, parts }) => ({ id, qty, price, parts })) });
     chrome.tabs.create({ url: chrome.runtime.getURL("workbench/index.html#quote") });
   });
   byId("quoteClear").addEventListener("click", () => { quote.clear(); renderQuote(); });

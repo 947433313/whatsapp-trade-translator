@@ -17,10 +17,10 @@
 
   if (location.hash === "#quote") {
     window.wbReady.then(async () => {
-      const { wbQuote } = await chrome.storage.local.get(["wbQuote"]);
-      await chrome.storage.local.remove("wbQuote");
+      const { wbQuote, wbQuoteCurrency } = await chrome.storage.local.get(["wbQuote", "wbQuoteCurrency"]);
+      await chrome.storage.local.remove(["wbQuote", "wbQuoteCurrency"]);
       history.replaceState(null, "", location.pathname);
-      if (wbQuote?.length) window.wbStartQuote(wbQuote);
+      if (wbQuote?.length) window.wbStartQuote(wbQuote, wbQuoteCurrency);
     });
   }
 

@@ -53,6 +53,10 @@
     <div id="quoteBox" hidden>
       <b>报价清单</b>
       <div id="quoteItems"></div>
+      <div class="row">
+        <select id="quoteCurrency"><option value="RMB">人民币 RMB</option><option value="USD">美元 USD</option></select>
+        <label id="quoteRateBox">汇率 <input id="quoteRate" class="qty" type="number" step="0.01" min="0.1"></label>
+      </div>
       <pre id="quotePreview"></pre>
       <div class="row">
         <button type="button" class="go" id="quoteInsert">插入报价文字</button>

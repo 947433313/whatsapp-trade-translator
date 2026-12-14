@@ -3,10 +3,12 @@
   const money = n => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // 价格只用产品库或手填的（人民币）。*星号* 在 WhatsApp 里显示为粗体
-  function quoteText(items, date = new Date()) {
+  function quoteText(items, date = new Date(), { currency = "RMB", rate = 1 } = {}) {
+    if (currency === "USD" && !(rate > 0)) throw new Error("请填写汇率");
     let total = 0;
     const blocks = items.map((item, index) => {
-      const price = parseFloat(item.price);
+      // 价格按人民币录入；美元单价先换算成两位小数，金额按它计算
+      const price = currency === "USD" ? Math.round(parseFloat(item.price) / rate * 100) / 100 : parseFloat(item.price);
       const qty = Number(item.qty);
       if (!(price > 0)) throw new Error(`${item.model} 缺价格，请先在工作台填写卖价`);
       if (!Number.isInteger(qty) || qty <= 0) throw new Error(`${item.model} 请填数量`);
@@ -19,14 +21,14 @@
         `*${index + 1}. ${item.model}*`,
         ...(item.parts || []).map(name => `• ${name.replace(/\s+/g, " ")}`),
         "",
-        `Unit price: RMB ${money(price)} / ${unit}`,
+        `Unit price: ${currency} ${money(price)} / ${unit}`,
         `Quantity: ${qty.toLocaleString("en-US")} ${unit}${cartons}`,
         pcs > 0 ? `Packing: ${pcs} ${unit}/CTN` : null,
-        `Amount: RMB ${money(amount)}`
+        `Amount: ${currency} ${money(amount)}`
       ].filter(line => line !== null).join("\n");
     });
     const day = date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-    return [`*QUOTATION*\nDate: ${day}`, ...blocks, `━━━━━━━━━━━━\n*TOTAL: RMB ${money(total)}*`].join("\n\n");
+    return [`*QUOTATION*\nDate: ${day}`, ...blocks, `━━━━━━━━━━━━\n*TOTAL: ${currency} ${money(total)}*`].join("\n\n");
   }
 
   // 只写客户选中的部件；描述里其他的说明行保留
