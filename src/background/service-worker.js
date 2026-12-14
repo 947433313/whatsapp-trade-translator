@@ -203,7 +203,8 @@ async function translateCustomerMessage({ messageText, contextMessages, settings
     system: isOwnMessage
       ? "You translate the seller's own WhatsApp messages into Chinese and check expression quality. Output strict JSON with precise and reading only."
       : "You translate and interpret customer WhatsApp messages into Chinese. Output strict JSON with precise and reading only.",
-    temperature: 0.1
+    temperature: 0.1,
+    maxTokens: 1500
   });
   const parsed = globalThis.WhatsAppTranslatorResponseParser.parseCustomerTranslation(text);
   if (!parsed.precise && !parsed.reading) {

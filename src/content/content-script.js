@@ -180,7 +180,7 @@
   }
 
   // 译文已写进输入框，在上方附中文含义；不挡发送
-  function showDraftMeaning(english, settings, known) {
+  function showDraftMeaning(english, settings, known, restore) {
     const footer = getEditor()?.closest("footer");
     if (!footer) return;
     document.getElementById(REVIEW_ID)?.remove();
@@ -197,7 +197,11 @@
     close.textContent = "×";
     close.setAttribute("aria-label", "关闭中文含义");
     close.addEventListener("click", () => box.remove());
-    row.append(tag, meaning, close);
+    const undo = textButton("wgtt-restore-button", "改回中文", () => {
+      box.remove();
+      restore();
+    });
+    row.append(tag, meaning, undo, close);
     box.appendChild(row);
     footer.appendChild(box);
     fillMeaning(meaning, english, settings, known);
@@ -218,6 +222,10 @@
     const draftText = dom.readEditorText(editor);
     if (!editor || !draftText) {
       setStatus("请先输入中文。", true);
+      return;
+    }
+    if (!/[\u3400-\u9fff]/.test(draftText)) {
+      setStatus("输入框里没有中文，不用翻译。", true);
       return;
     }
     const readRawDraft = () => String(typeof editor.value === "string"
@@ -274,7 +282,7 @@
         };
         if (!settings.reviewBeforeSend) {
           write().then((written) => {
-            if (written) showDraftMeaning(response.translation, settings, response.meaning);
+            if (written) showDraftMeaning(response.translation, settings, response.meaning, () => dom.replaceEditorText(editor, draftText));
           });
           return;
         }
@@ -403,16 +411,23 @@
     try {
       const settings = await refreshSettings();
       let translatedCount = 0;
+      let done = 0;
+      let failure = "";
       for (const item of items) {
-        setStatus(`正在翻译客户消息 ${translatedCount + 1}/${items.length}...`, false);
-        const translation = await sendCustomerTranslationRequest(item.text, settings, "customer", item.node);
-        if (dom.insertCustomerTranslation(item.node, translation)) {
-          rememberCustomerTranslation(item.node, translation);
-          dom.syncMessageTranslateButtonStates(document);
-          translatedCount += 1;
+        setStatus(`正在翻译客户消息 ${++done}/${items.length}...`, false);
+        try {
+          const translation = await sendCustomerTranslationRequest(item.text, settings, "customer", item.node);
+          if (dom.insertCustomerTranslation(item.node, translation)) {
+            rememberCustomerTranslation(item.node, translation);
+            dom.syncMessageTranslateButtonStates(document);
+            translatedCount += 1;
+          }
+        } catch (error) {
+          failure = error.message;
         }
       }
-      setStatus(`已翻译当前可见消息 ${translatedCount} 条。`, false);
+      const failed = items.length - translatedCount;
+      setStatus(failed ? `已翻译 ${translatedCount} 条，${failed} 条失败。${failure}` : `已翻译当前可见消息 ${translatedCount} 条。`, Boolean(failed));
     } catch (error) {
       setStatus(describeCaughtError(error, "全文翻译失败。"), true);
     } finally {
@@ -453,7 +468,7 @@
     button.type = "button";
     button.title = "翻译当前可见客户消息为中文";
     button.setAttribute("aria-label", "全文翻译客户消息");
-    button.textContent = "翻译全部聊天";
+    button.textContent = "翻译可见消息";
     button.addEventListener("click", translateVisibleCustomerMessages);
     return button;
   }
@@ -932,7 +947,7 @@
     if (allButton) {
       allButton.disabled = isCustomerTranslating;
       allButton.dataset.loading = isCustomerTranslating ? "true" : "false";
-      allButton.textContent = isCustomerTranslating ? "翻译中…" : "翻译全部聊天";
+      allButton.textContent = isCustomerTranslating ? "翻译中…" : "翻译可见消息";
     }
 
     const cancelAllButton = document.getElementById(CANCEL_ALL_BUTTON_ID);

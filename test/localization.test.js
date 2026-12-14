@@ -163,7 +163,7 @@ test("chat toolbar is a light pill with named buttons", () => {
   const contentScript = read("src/content/content-script.js");
   const css = read("src/content/content.css");
 
-  ["译成英文", "产品库", "话术素材", "翻译全部聊天", "取消全部译文", "设置"].forEach((label) => assert.ok(contentScript.includes(label), label));
+  ["译成英文", "产品库", "话术素材", "翻译可见消息", "取消全部译文", "设置"].forEach((label) => assert.ok(contentScript.includes(label), label));
   assert.match(css, /#wgtt-material-dock\s*\{[^}]*width:\s*max-content[^}]*background:\s*#ffffff/);
   assert.match(css, /#wgtt-action-bar:not\(\[data-more="true"\]\) \.wgtt-more-menu\s*\{\s*display:\s*none/);
 });

@@ -150,3 +150,11 @@ test("after a one-click translation the Chinese meaning is shown", async () => {
 
   assert.deepEqual(meanings, ["Translated draft"]);
 });
+
+test("a draft with no Chinese is left alone", async () => {
+  const flow = setup();
+  flow.editor.text = "Already English.";
+  await flow.run();
+
+  assert.match(flow.statuses.at(-1)[0], /没有中文/);
+});
