@@ -24,6 +24,8 @@ const requiredFiles = [
   "workbench/workbench.js",
   "workbench/extension.js",
   "workbench/intake.js",
+  "workbench/ui.js",
+  "workbench/ui.css",
   "README.md"
 ];
 

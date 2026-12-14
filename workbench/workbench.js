@@ -8216,18 +8216,23 @@
     const label = x => x.kind === "receivable" ? `待收款 ${formatCurrencyAmount(x.balance, x.currency)}　${x.docNo || ""}`
       : x.kind === "due" ? `约定 ${x.date} 跟进`
       : x.kind === "dormant" ? `${x.days} 天没联系的老客户` : `${x.stage}，${x.days} 天没跟进`;
-    document.getElementById("wbList").innerHTML = list.length ? list.map(x => `
+    const followCard = x => `
       <div class="wb-card ${x.kind}" data-cust="${escapeHtml(x.customerId)}">
         <div class="wb-row">
           <div class="grow"><b>${escapeHtml(x.customerName)}</b>　${escapeHtml(label(x))}
             <div class="wb-muted">${escapeHtml(x.lastNote ? "上次：" + x.lastNote.slice(0, 80) : "")}</div></div>
-          ${x.customerId ? '<button class="pbtn" type="button" data-act="draft">写话术</button><button class="pbtn" type="button" data-act="cust">打开客户</button>' : ""}
+          ${x.customerId ? '<button class="pbtn" type="button" data-act="open">记一笔</button><button class="pbtn" type="button" data-act="draft">写话术</button><button class="pbtn" type="button" data-act="cust">打开客户</button>' : ""}
         </div>
         ${x.customerId ? `<div class="wb-row wb-note">
-          <input class="grow" data-f="text" placeholder="记一笔：刚聊了什么">
+          <input class="grow" data-f="text" placeholder="刚聊了什么">
           <label class="wb-muted">下次 <input type="date" data-f="date"></label>
           <button class="pbtn" type="button" data-act="note">保存跟进</button></div>` : ""}
-      </div>`).join("")
+      </div>`;
+    const groups = [["待收款", x => x.kind === "receivable"], ["约定今天跟进", x => x.kind === "due"], ["该跟一跟了", x => x.kind !== "receivable" && x.kind !== "due"]];
+    document.getElementById("wbList").innerHTML = list.length ? groups.map(([title, match]) => {
+      const items = list.filter(match);
+      return items.length ? `<h4 class="wb-group">${title}（${items.length}）</h4>${items.map(followCard).join("")}` : "";
+    }).join("")
       : `<div class="wb-card wb-muted">${customersCache.length ? "今天没有要跟进的客户。" : "还没有客户。在「客户管理」里新建，或开单后点归档，这里就会提醒你跟进。"}</div>`;
     renderWbResults();
   }
@@ -8286,6 +8291,7 @@
       if (!b) return;
       const card = b.closest(".wb-card");
       const act = b.dataset.act;
+      if (act === "open") { card.classList.toggle("open"); card.querySelector('[data-f="text"]')?.focus(); return; }
       if (act === "note") return saveTodayNote(card);
       if (act === "draft") return draftForCustomer(card);
       if (act === "cust") {
@@ -8420,6 +8426,7 @@
       document.getElementById("trOutResult").value = "";
       document.getElementById("trBack").textContent = "";
     });
+    document.getElementById("btnHomeProduct").addEventListener("click", () => { switchView("catalog"); document.getElementById("cwBtnNewProduct").click(); });
     document.getElementById("btnHomeTranslate").addEventListener("click", () => openAiModal("translate"));
     document.getElementById("btnHomeQuote").addEventListener("click", startQuickQuote);
     if (!getCompany().name) openCompanyDialog();

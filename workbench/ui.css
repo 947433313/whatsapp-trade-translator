@@ -1,0 +1,46 @@
+/* 界面层：只影响屏幕显示，打印版式不变 */
+#appNav { display:none; }
+@media screen {
+  :root { --brand:#0f766e; --nav-w:132px; }
+  body { padding-left:var(--nav-w); background:#f8fafc; }
+  .top-fixed { left:var(--nav-w) !important; }
+  #appNav { display:flex; flex-direction:column; gap:4px; position:fixed; left:0; top:0; bottom:0; width:var(--nav-w); box-sizing:border-box; padding:14px 10px; background:#fff; border-right:1px solid #e2e8f0; z-index:1200; }
+  #appNav .brand { font-weight:700; font-size:14px; color:var(--brand); padding:0 8px 10px; }
+  #appNav .view-switcher { display:flex; flex-direction:column; gap:4px; background:none; border:0; padding:0; margin:0; }
+  #appNav .view-tab, #appNav summary { display:block; width:100%; box-sizing:border-box; text-align:left; padding:9px 10px; border:0; border-radius:8px; background:none; color:#334155; font-size:13px; cursor:pointer; box-shadow:none; }
+  #appNav .view-tab:hover, #appNav summary:hover { background:#f1f5f9; }
+  #appNav .view-tab.active { background:var(--brand); color:#fff; }
+  #appNav .nav-settings { margin-top:auto; }
+
+  .toolbar { background:#fff !important; color:#0f172a !important; border-bottom:1px solid #e2e8f0; }
+  .toolbar-title { display:none; }
+  /* 按钮只分两种：主要 和 次要 */
+  .btn, .pbtn { background:#fff !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; box-shadow:none !important; }
+  .btn:hover, .pbtn:hover { background:#f1f5f9 !important; }
+  .btn-primary, .pbtn-add { background:var(--brand) !important; border-color:var(--brand) !important; color:#fff !important; }
+  .btn-primary:hover { background:#115e59 !important; }
+  .btn-danger { color:#b91c1c !important; }
+  .select-template { background:#fff !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; }
+
+  summary { list-style:none; } summary::-webkit-details-marker { display:none; }
+  .menu { position:relative; }
+  .menu > .menu-items { position:absolute; display:flex; flex-direction:column; gap:6px; padding:8px; min-width:140px; background:#fff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 8px 24px rgba(15,23,42,.16); z-index:1300; }
+  .menu:not([open]) > .menu-items { display:none; }
+  .nav-settings > .menu-items { bottom:42px; left:0; }
+  .more-menu > summary { padding:5px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; cursor:pointer; background:#fff; color:#0f172a; }
+  .more-menu > .menu-items { top:34px; right:0; }
+  body.view-today .tpl-group { display:none; }
+
+  .today-workspace { margin-top:32px !important; }
+  .wb-actions .btn { padding:12px 22px; font-size:14px; border-radius:10px; }
+  .wb-group { margin:22px 0 8px; font-size:13px; color:#475569; }
+  .wb-card:not(.open) .wb-note { display:none; }
+  .wb-card { border-radius:12px; }
+
+  .tr-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; align-items:start; }
+  .tr-columns .tr-block { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; }
+  body.view-today .top-fixed { display:none; }
+  body.view-catalog, body.view-customer { padding:14px 16px 14px calc(var(--nav-w) + 16px) !important; }
+  body.view-catalog .top-fixed, body.view-customer .top-fixed { display:none; }
+  body.view-catalog .catalog-workspace, body.view-customer .customer-workspace { height:calc(100vh - 28px); }
+}
