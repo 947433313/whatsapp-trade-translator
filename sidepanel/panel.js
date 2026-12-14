@@ -39,6 +39,26 @@
     }
   }
 
+  async function remember(id) {
+    const { wbRecent = [] } = await chrome.storage.local.get(["wbRecent"]);
+    await chrome.storage.local.set({ wbRecent: [id, ...wbRecent.filter(x => x !== id)].slice(0, 30) });
+  }
+
+  async function zoom(productId, image, fallback) {
+    const overlay = el("div", "zoom");
+    const img = el("img");
+    img.src = image.thumb || fallback;
+    overlay.append(img);
+    overlay.addEventListener("click", () => overlay.remove());
+    document.body.append(overlay);
+    try {
+      const res = await ask({ type: "CATALOG_FILES", productId, mediaIds: [image.id] });
+      if (res.files[0]) img.src = res.files[0].dataUrl;
+    } catch (error) {
+      status(error.message, true);
+    }
+  }
+
   function card(p) {
     const box = el("div", "card");
     const title = el("div", "row");
@@ -50,8 +70,9 @@
 
     const pics = el("div", "row");
     const checks = p.images.map((image, i) => {
-      const label = el("label", "pic");
+      const label = el("span", "pic");
       const img = el("img");
+      img.addEventListener("click", () => zoom(p.id, image, p.cover));
       img.src = image.thumb || p.cover;
       img.alt = image.name;
       img.title = image.hasFile ? image.name : `${image.name}（缺原图）`;
@@ -88,6 +109,7 @@
         const res = await ask({ type: "CATALOG_FILES", productId: p.id, mediaIds });
         if (!res.files.length) throw new Error("这款产品没有可发的图片，请在工作台重新拖入原图");
         await toChat({ type: "WB_ATTACH", files: res.files });
+        await remember(p.id);
         status(res.lowRes ? "缺原图，放进预览的是单据主图，请检查后再发" : "图片已放进预览，请检查后自己点发送", res.lowRes);
       } catch (error) {
         status(error.message, true);
@@ -100,6 +122,7 @@
     spec.addEventListener("click", async () => {
       try {
         await toChat({ type: "WB_INSERT", text: p.spec });
+        await remember(p.id);
         status("规格已填进输入框，发送前请检查");
       } catch (error) {
         status(error.message, true);
@@ -118,8 +141,11 @@
     const mine = ++ticket;
     try {
       const res = await ask({ type: "CATALOG_SEARCH", query: input.value });
+      const { wbRecent = [] } = await chrome.storage.local.get(["wbRecent"]);
       if (mine !== ticket) return;
-      list.replaceChildren(...res.products.map(card));
+      // 最近发过的排在前面
+      const rank = p => (wbRecent.indexOf(p.id) + 1) || Infinity;
+      list.replaceChildren(...res.products.sort((a, b) => rank(a) - rank(b) || 0).map(card));
       status(!res.total ? "产品库还是空的，点浏览器右上角扩展图标打开工作台录入"
         : res.products.length ? "" : "没有找到");
     } catch (error) {

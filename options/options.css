@@ -649,3 +649,9 @@ button:disabled {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.nav-more { display: contents; }
+.nav-more > summary { list-style: none; cursor: pointer; }
+.nav-more > summary::-webkit-details-marker { display: none; }
+.nav-more:not([open]) > :not(summary) { display: none; }
+.nav-more > button { padding-left: 22px; }
