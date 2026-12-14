@@ -23,8 +23,11 @@
     }
   }
 
+  // 工作台不允许只差大小写的同名客户，这里按同样规则认人
+  const findByName = name => customers.find(c => String(c.name || "").trim().toLowerCase() === name.trim().toLowerCase());
+
   function showHistory() {
-    const found = customers.find(c => c.name === byId("fuName").value.trim());
+    const found = findByName(byId("fuName").value);
     byId("fuHistory").textContent = found
       ? [found.nextFollowAt && `下次跟进：${found.nextFollowAt}`, ...(found.followups || []).slice(0, 5).map(f => `${f.time}  ${f.text}`)].filter(Boolean).join("\n") || "还没有跟进记录"
       : byId("fuName").value.trim() ? "新客户，保存时会自动建档" : "";
@@ -49,7 +52,7 @@
     if (!text && !date) return say("请写一句跟进内容，或选下次日期", true);
     try {
       await load();
-      const old = customers.find(c => c.name === name) || { id: newId("cust"), name, stage: "新询盘", followups: [] };
+      const old = findByName(name) || { id: newId("cust"), name, stage: "新询盘", followups: [] };
       const now = new Date();
       const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
       const today = time.slice(0, 10);

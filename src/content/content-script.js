@@ -830,6 +830,9 @@
     const collections = getMaterialCollections();
     const items = collections[activeTab] || [];
 
+    // 重画时保留正在搜的字和正在填的表单
+    const keyword = panel.querySelector(".wgtt-material-search")?.value || "";
+    const openForm = panel.querySelector(".wgtt-phrase-form");
     panel.innerHTML = "";
     const header = document.createElement("div");
     header.className = "wgtt-material-header";
@@ -847,6 +850,8 @@
     search.className = "wgtt-material-search";
     search.type = "search";
     search.placeholder = "搜索话术（中文或英文）";
+    search.value = keyword;
+    if (openForm) panel.appendChild(openForm);
     panel.appendChild(search);
 
     const categories = [...new Set(items.map((item) => item.category))];
@@ -943,6 +948,7 @@
           remove.textContent = "再点一次确认删除（不能恢复）";
           return;
         }
+        form.remove();
         await saveMaterialLibrary({ ...materialLibrary, phrases: materialLibrary.phrases.filter((p) => p.id !== item.id) });
         renderMaterialPanel();
         setStatus("话术已删除。");
@@ -956,6 +962,7 @@
         return;
       }
       const changes = { title: name.value, category: category.value, body: body.value };
+      form.remove();
       await saveMaterialLibrary({
         ...materialLibrary,
         phrases: item
@@ -1136,6 +1143,7 @@
     if (
       changes[MATERIAL_STORAGE_KEY] ||
       changes.enableTripleSpace ||
+        changes.targetLanguage ||
         changes.autoTranslateIncoming ||
         changes.reviewBeforeSend ||
         changes.autoReadContext ||
@@ -1146,7 +1154,7 @@
         changes.promptMode ||
         changes.customPrompt
     ) {
-      refreshSettings();
+      refreshSettings().then(updateButtonState);
     }
     if (changes[MATERIAL_STORAGE_KEY]) {
       materialLibrary = materialTools.normalizeMaterialLibrary(changes[MATERIAL_STORAGE_KEY].newValue);

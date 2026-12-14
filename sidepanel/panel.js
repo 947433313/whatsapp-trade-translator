@@ -226,6 +226,13 @@
   }
 
   let ticket = 0;
+  // 产品没变就沿用原来的卡片，勾选、个数、单价和数量不会丢
+  const cards = new Map();
+  function cardFor(p) {
+    const sig = JSON.stringify(p);
+    if (cards.get(p.id)?.sig !== sig) cards.set(p.id, { sig, node: card(p) });
+    return cards.get(p.id).node;
+  }
   async function search() {
     const mine = ++ticket;
     try {
@@ -234,7 +241,7 @@
       if (mine !== ticket) return;
       // 最近发过的排在前面
       const rank = p => (wbRecent.indexOf(p.id) + 1) || Infinity;
-      list.replaceChildren(...res.products.sort((a, b) => rank(a) - rank(b) || 0).map(card));
+      list.replaceChildren(...res.products.sort((a, b) => rank(a) - rank(b) || 0).map(cardFor));
       status(!res.total ? "产品库还是空的，点浏览器右上角扩展图标打开工作台录入"
         : res.products.length ? "" : "没有找到");
     } catch (error) {

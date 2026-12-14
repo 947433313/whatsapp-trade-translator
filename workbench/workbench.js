@@ -8450,11 +8450,20 @@
   };
 
   // 侧边栏记了跟进后，回到工作台时读最新的客户数据
-  document.addEventListener("visibilitychange", async () => {
+  // 侧边栏和工作台能同时可见，所以点回页面（focus）时也要读
+  async function reloadCustomers() {
     if (document.visibilityState !== "visible" || !dbPromise) return;
+    const before = customersCache.find(c => c.id === editingCustomerId);
     customersCache = (await dbGetAll("customers")).map(normalizeCustomer).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const after = customersCache.find(c => c.id === editingCustomerId);
+    // 打开着的客户表单：日期没被手动改过就换成新的，避免保存时盖回去
+    const dateInput = document.getElementById("cNextFollow");
+    if (before && after && dateInput.value === (before.nextFollowAt || "")) dateInput.value = after.nextFollowAt || "";
+    if (after && currentView === "customer") renderCustomerFollowups(after.followups);
     if (currentView === "today") renderToday();
-  });
+  }
+  document.addEventListener("visibilitychange", reloadCustomers);
+  window.addEventListener("focus", reloadCustomers);
 
   function initBatch2() {
     applyCompanyToDOM();

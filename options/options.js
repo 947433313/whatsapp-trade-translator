@@ -313,6 +313,7 @@
     row.querySelectorAll("small")[0].textContent = preview;
     row.querySelectorAll("small")[1].textContent = `${item.category || "未分类"} · ${usage}`;
     row.querySelector("button").addEventListener("click", async () => {
+      if (!confirm(`删除「${item.title}」？删除后不能恢复。`)) return;
       materialLibrary[collectionName] = materialLibrary[collectionName].filter((candidate) => candidate.id !== item.id);
       await saveMaterialLibrary("已删除素材。");
     });
@@ -463,6 +464,13 @@
     setStatus("已恢复默认提示词，记得保存设置。");
   });
 
+  // 聊天面板里改了话术，这里要跟着更新，否则保存时会把它盖掉
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes.materialLibrary) return;
+    materialLibrary = globalThis.WhatsAppTranslatorMaterials.normalizeMaterialLibrary(changes.materialLibrary.newValue);
+    renderMaterialLibrary();
+  });
+
   loadSettings();
   loadMaterialLibrary();
 })();
@@ -484,6 +492,11 @@
 
   select.addEventListener("change", () => {
     if (!select.value) return;
+    const mine = custom.value.trim();
+    if (mine && !Object.values(TEMPLATES).includes(mine) && !confirm("用模板替换现在的补充要求？原来写的内容会被覆盖。")) {
+      select.value = "";
+      return;
+    }
     custom.value = TEMPLATES[select.value];
     mode.value = "append";
     custom.dispatchEvent(new Event("input", { bubbles: true }));
