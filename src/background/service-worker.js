@@ -1,6 +1,7 @@
 importScripts(
   "/src/shared/prompt.js",
   "/src/shared/response-parser.js",
+  "/src/shared/draft-result.js",
   "/src/shared/catalog.js",
   "/src/background/catalog-bridge.js",
   "/src/background/attachment-bridge.js"
@@ -74,19 +75,23 @@ function buildRequestBody({ normalized, prompt, system, maxTokens = 700, tempera
   return body;
 }
 
-async function translateDraft({ draftText, contextMessages, settings }) {
+async function translateDraft({ draftText, contextMessages, settings, thinking }) {
   const normalized = globalThis.WhatsAppTranslatorPrompt.normalizeSettings(settings);
   const prompt = globalThis.WhatsAppTranslatorPrompt.buildTranslationPrompt({
     draftText,
     contextMessages,
     settings: normalized
   });
+  const format = `Reply with strict JSON only, with two string keys: "english" (the ${normalized.targetLanguage} message) and "chinese" (a literal Simplified Chinese back-translation of what you wrote in "english", word-faithful, keeping its pronouns; do not copy the original draft).`;
   const text = await requestChatCompletion({
     normalized,
-    prompt,
-    system: `You translate Chinese WhatsApp business drafts into natural ${normalized.targetLanguage}. Only output the translated ${normalized.targetLanguage} text.`
+    prompt: `${prompt}\n\nOutput format (overrides any earlier output instruction):\n${format}`,
+    system: `You are a precise translator of a seller's WhatsApp drafts from Chinese into ${normalized.targetLanguage}. Accuracy comes before style: who does what to whom must not change. ${format}`,
+    temperature: 0.2,
+    maxTokens: thinking ? 6000 : 1200,
+    thinking
   });
-  return text.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+  return globalThis.WorkbenchDraftResult.parseDraftResult(text);
 }
 
 async function resolveApiKey(apiKeyOverride) {
@@ -105,7 +110,7 @@ async function fetchChatCompletion({ endpoint, apiKey, body, normalized }) {
       error.retryable = true;
       reject(error);
       controller.abort();
-    }, REQUEST_TIMEOUT_MS);
+    }, body.thinking?.type === "enabled" ? REQUEST_TIMEOUT_MS * 3 : REQUEST_TIMEOUT_MS);
   });
   let response;
   let data;
@@ -151,7 +156,7 @@ async function fetchChatCompletion({ endpoint, apiKey, body, normalized }) {
   return text;
 }
 
-async function requestChatCompletion({ normalized, prompt, system, apiKeyOverride, maxTokens, temperature }) {
+async function requestChatCompletion({ normalized, prompt, system, apiKeyOverride, maxTokens, temperature, thinking }) {
   const apiKey = await resolveApiKey(apiKeyOverride);
   if (!apiKey) {
     throw new Error("请先在扩展设置页填写 API 密钥。");
@@ -165,6 +170,7 @@ async function requestChatCompletion({ normalized, prompt, system, apiKeyOverrid
     maxTokens,
     temperature
   });
+  if (thinking) body.thinking = { type: "enabled" };
 
   let lastError;
   for (let attempt = 0; attempt < MAX_REQUEST_ATTEMPTS; attempt += 1) {
@@ -245,6 +251,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "EVAL_TRANSLATE") {
+    if (!sender.url?.startsWith(chrome.runtime.getURL(""))) return false;
+    getStoredSettings()
+      .then((settings) => translateDraft({
+        draftText: message.draftText,
+        contextMessages: [],
+        settings: { ...settings, model: message.model || settings.model },
+        thinking: message.thinking
+      }))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
   if (message.type === "GET_SETTINGS") {
     getStoredSettings()
       .then((settings) => sendResponse({ ok: true, settings }))
@@ -254,7 +274,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "TRANSLATE_DRAFT") {
     translateDraft(message)
-      .then((translation) => sendResponse({ ok: true, translation }))
+      .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }

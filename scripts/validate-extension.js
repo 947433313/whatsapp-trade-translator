@@ -25,6 +25,9 @@ const requiredFiles = [
   "workbench/extension.js",
   "workbench/intake.js",
   "workbench/ui.js",
+  "src/shared/draft-result.js",
+  "options/eval.html",
+  "options/eval.js",
   "workbench/ui.css",
   "README.md"
 ];

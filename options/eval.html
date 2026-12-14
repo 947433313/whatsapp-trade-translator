@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>翻译体检</title>
+  <style>
+    body { font:14px/1.6 system-ui,sans-serif; margin:24px; color:#0f172a; }
+    textarea { width:100%; box-sizing:border-box; padding:8px; }
+    button { padding:8px 16px; margin:8px 8px 8px 0; border:1px solid #cbd5e1; border-radius:8px; background:#fff; cursor:pointer; }
+    #run { background:#0f766e; color:#fff; border-color:#0f766e; }
+    table { border-collapse:collapse; width:100%; table-layout:fixed; }
+    th, td { border:1px solid #e2e8f0; padding:8px; vertical-align:top; word-wrap:break-word; }
+    td small { display:block; color:#64748b; }
+  </style>
+</head>
+<body>
+  <h2>翻译体检</h2>
+  <p>每行一句中文。点开始后，每句分别用三种方式翻译（用你自己的 API Key，会产生少量费用）。看完把结果复制给开发者，标出哪句不对。</p>
+  <textarea id="cases" rows="12">老板 你这边着急报价，我给你报价了之后你又不回复
+你昨天说今天付定金，怎么还没付
+这个价格做不了，最低四十三块，不含运费
+不是我们发错了，是你给的地址不对
+如果这周下单，月底可以装柜；下周下单就要等到下个月
+我问一下工厂，不确定有没有现货
+43块一台，16台一箱，起订量10箱
+样品费可以退，运费不退
+你那边货代什么时候来拉货
+太阳能板不是标配，要另外加钱</textarea>
+  <div><button id="run" type="button">开始体检</button><button id="copy" type="button">复制结果</button><span id="progress"></span></div>
+  <table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
+  <script src="eval.js"></script>
+</body>
+</html>

@@ -58,3 +58,11 @@ test("background imports shared scripts with extension-root paths", () => {
   assert.match(worker, /"\/src\/background\/attachment-bridge\.js"\s*\)/);
   assert.doesNotMatch(worker, /\.\.\/shared\//);
 });
+
+test("a draft reply carries the English and its Chinese meaning from one request", () => {
+  require("../src/shared/draft-result.js");
+  const parse = globalThis.WorkbenchDraftResult.parseDraftResult;
+  assert.deepEqual(parse('```json\n{"english":"Hi boss","chinese":"老板好"}\n```'), { translation: "Hi boss", meaning: "老板好" });
+  assert.deepEqual(parse('"Just plain English"'), { translation: "Just plain English", meaning: "" });
+  assert.throws(() => parse('{"english":"cut off'), /格式/);
+});

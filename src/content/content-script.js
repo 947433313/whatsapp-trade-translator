@@ -132,7 +132,7 @@
   }
 
   // 译文先给用户核对：下面附回译，点「使用」才写进输入框
-  function showDraftReview({ english, settings, accept, retry }) {
+  function showDraftReview({ english, meaning, settings, accept, retry }) {
     const footer = getEditor()?.closest("footer");
     if (!footer) return;
     document.getElementById(REVIEW_ID)?.remove();
@@ -165,13 +165,22 @@
     });
     box.appendChild(buttons);
     footer.appendChild(box);
+    fillMeaning(back, english, settings, meaning);
+  }
+
+  // 中文含义随译文一起返回；AI 没给时才单独再请求一次
+  function fillMeaning(node, english, settings, known) {
+    if (known) {
+      node.textContent = known;
+      return;
+    }
     sendCustomerTranslationRequest(english, settings, "me")
-      .then((result) => { back.textContent = result?.precise || "回译没有返回内容"; })
-      .catch((error) => { back.textContent = `回译失败：${error.message}`; });
+      .then((result) => { node.textContent = result?.precise || "没有返回中文"; })
+      .catch((error) => { node.textContent = `获取中文失败：${error.message}`; });
   }
 
   // 译文已写进输入框，在上方附中文含义；不挡发送
-  function showDraftMeaning(english, settings) {
+  function showDraftMeaning(english, settings, known) {
     const footer = getEditor()?.closest("footer");
     if (!footer) return;
     document.getElementById(REVIEW_ID)?.remove();
@@ -191,9 +200,7 @@
     row.append(tag, meaning, close);
     box.appendChild(row);
     footer.appendChild(box);
-    sendCustomerTranslationRequest(english, settings, "me")
-      .then((result) => { meaning.textContent = result?.precise || "没有返回中文"; })
-      .catch((error) => { meaning.textContent = `获取中文失败：${error.message}`; });
+    fillMeaning(meaning, english, settings, known);
   }
 
   // 发出去了或改过内容，旧的中文含义就收掉
@@ -267,12 +274,12 @@
         };
         if (!settings.reviewBeforeSend) {
           write().then((written) => {
-            if (written) showDraftMeaning(response.translation, settings);
+            if (written) showDraftMeaning(response.translation, settings, response.meaning);
           });
           return;
         }
         setStatus("请核对后点「使用」。", false);
-        showDraftReview({ english: response.translation, settings, accept: write, retry: translateDraft });
+        showDraftReview({ english: response.translation, meaning: response.meaning, settings, accept: write, retry: translateDraft });
       });
     } catch (error) {
       isTranslating = false;
