@@ -72,7 +72,7 @@
       biz.bizTerms && `常用交易条件：${biz.bizTerms}`
     ].filter(Boolean);
     return [
-      "你是我的外贸参谋。我在中国义乌做外贸批发，请用简体中文回答，直接给可执行的建议。",
+      "你是我的外贸参谋。我在中国做外贸批发，请用简体中文回答，直接给可执行的建议。",
       ...background,
       "",
       (SCENES[scene] || SCENES.draft)[1],
