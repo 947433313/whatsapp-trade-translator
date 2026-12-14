@@ -22,6 +22,7 @@
   let selectedMessageNode = null;
   let cachedSettings = promptTools.normalizeSettings({});
   let materialLibrary = materialTools.normalizeMaterialLibrary({});
+  let phraseCategory = "";
   let materialCloseTimer = 0;
   const customerTranslationCache = new Map();
   const translatingMessageNodes = new WeakSet();
@@ -575,7 +576,8 @@
     clearMaterialCloseTimer();
     materialCloseTimer = window.setTimeout(() => {
       const dock = document.getElementById(MATERIAL_DOCK_ID);
-      if (dock) dock.dataset.open = "false";
+      // 正在填新话术时，鼠标移开不关闭
+      if (dock && !dock.querySelector(".wgtt-phrase-form")) dock.dataset.open = "false";
     }, 700);
   }
 
@@ -835,47 +837,118 @@
     const title = document.createElement("strong");
     title.textContent = "常用话术";
     header.appendChild(title);
+    const add = smallButton("wgtt-phrase-add", "＋ 存为话术", () => {
+      if (!panel.querySelector(".wgtt-phrase-form")) header.after(createPhraseForm());
+    });
+    header.appendChild(add);
     panel.appendChild(header);
 
     const search = document.createElement("input");
     search.className = "wgtt-material-search";
     search.type = "search";
-    search.placeholder = "搜索话术";
+    search.placeholder = "搜索话术（中文或英文）";
     panel.appendChild(search);
+
+    const categories = [...new Set(items.map((item) => item.category))];
+    if (!categories.includes(phraseCategory)) phraseCategory = "";
+    const chips = document.createElement("div");
+    chips.className = "wgtt-phrase-chips";
+    ["", ...categories].forEach((name) => {
+      const chip = smallButton("wgtt-phrase-chip", name || "全部", () => {
+        phraseCategory = name;
+        chips.querySelectorAll("button").forEach((node) => { node.dataset.on = String(node === chip); });
+        renderList();
+      });
+      chip.dataset.on = String(name === phraseCategory);
+      chips.appendChild(chip);
+    });
+    panel.appendChild(chips);
 
     const list = document.createElement("div");
     list.className = "wgtt-material-list";
     panel.appendChild(list);
 
-    const renderList = () => {
+    function renderList() {
       list.innerHTML = "";
-      const filtered = filterItems(items, search.value).slice(0, 12);
+      const filtered = filterItems(items, search.value)
+        .filter((item) => !phraseCategory || item.category === phraseCategory);
       if (!filtered.length) {
         const empty = document.createElement("div");
         empty.className = "wgtt-material-empty";
-        empty.textContent = "还没有话术，请到扩展设置页添加。";
+        empty.textContent = items.length ? "没有匹配的话术。" : "还没有话术，点上面的「存为话术」添加。";
         list.appendChild(empty);
         return;
       }
-
-      const common = filtered.filter((item) => item.useCount > 0).slice(0, 4);
-      if (common.length) {
-        const label = document.createElement("div");
-        label.className = "wgtt-material-list-label";
-        label.textContent = "常用选择";
-        list.appendChild(label);
-        common.forEach((item) => list.appendChild(createMaterialItem(item, activeTab)));
-      }
-
-      const label = document.createElement("div");
-      label.className = "wgtt-material-list-label";
-      label.textContent = common.length ? "全部话术" : "可用话术";
-      list.appendChild(label);
-      filtered.forEach((item) => list.appendChild(createMaterialItem(item, activeTab)));
-    };
+      filtered.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "wgtt-phrase-row";
+        const star = smallButton("wgtt-phrase-pin", item.pinned ? "★" : "☆", () => togglePhrasePin(item.id));
+        star.title = item.pinned ? "取消置顶" : "置顶";
+        star.dataset.on = String(item.pinned);
+        row.append(createMaterialItem(item, activeTab), star);
+        list.appendChild(row);
+      });
+    }
 
     search.addEventListener("input", renderList);
     renderList();
+  }
+
+  function smallButton(className, label, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.textContent = label;
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  async function togglePhrasePin(id) {
+    await saveMaterialLibrary({
+      ...materialLibrary,
+      phrases: materialLibrary.phrases.map((item) => (item.id === id ? { ...item, pinned: !item.pinned } : item))
+    });
+    renderMaterialPanel();
+  }
+
+  // 把输入框里写好的话直接存下来
+  function createPhraseForm() {
+    const form = document.createElement("form");
+    form.className = "wgtt-phrase-form";
+    const field = (tag, placeholder, value = "") => {
+      const node = document.createElement(tag);
+      node.placeholder = placeholder;
+      node.value = value;
+      form.appendChild(node);
+      return node;
+    };
+    const name = field("input", "标题，例如：催定金");
+    const category = field("input", "分类，例如：催单", phraseCategory || "常用");
+    const body = field("textarea", "话术内容", getEditor() ? dom.readEditorText(getEditor()) : "");
+    body.rows = 3;
+    const save = smallButton("wgtt-phrase-save", "保存", () => {});
+    save.type = "submit";
+    const cancel = smallButton("wgtt-phrase-cancel", "取消", () => form.remove());
+    form.append(save, cancel);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!name.value.trim() || !body.value.trim()) {
+        setStatus("请填写标题和内容。", true);
+        return;
+      }
+      await saveMaterialLibrary({
+        ...materialLibrary,
+        phrases: [...materialLibrary.phrases, {
+          id: materialTools.makeId("phrase"),
+          title: name.value,
+          category: category.value,
+          body: body.value
+        }]
+      });
+      renderMaterialPanel();
+      setStatus("话术已保存。");
+    });
+    return form;
   }
 
   function createMaterialDock() {

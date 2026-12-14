@@ -120,6 +120,7 @@
       category: normalizeText(item.category, "常用"),
       body,
       note: normalizeText(item.note),
+      pinned: item.pinned === true,
       useCount: normalizeCount(item.useCount),
       lastUsedAt: normalizeTimestamp(item.lastUsedAt)
     };
@@ -172,6 +173,8 @@
 
   function sortMaterialItems(items) {
     return Array.from(items || []).sort((a, b) => {
+      const pinDelta = Number(b.pinned === true) - Number(a.pinned === true);
+      if (pinDelta) return pinDelta;
       const useDelta = normalizeCount(b.useCount) - normalizeCount(a.useCount);
       if (useDelta) return useDelta;
       const timeDelta = normalizeTimestamp(b.lastUsedAt) - normalizeTimestamp(a.lastUsedAt);

@@ -422,3 +422,17 @@ footer:has(> #wgtt-material-dock) {
 
 /* 自己发的消息发之前已经看过中文，不再显示「中」 */
 .wgtt-inline-message-translate-button[data-side="outgoing"] { display: none !important; }
+
+.wgtt-phrase-add { margin-left: auto; border: 0; background: none; color: #0f766e; font-size: 12px; font-weight: 700; cursor: pointer; }
+.wgtt-phrase-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.wgtt-phrase-chip { border: 1px solid #e2e8f0; border-radius: 999px; padding: 3px 10px; background: #fff; color: #475569; font-size: 12px; cursor: pointer; }
+.wgtt-phrase-chip[data-on="true"] { border-color: #0f766e; background: #0f766e; color: #fff; }
+.wgtt-phrase-row { display: flex; gap: 4px; align-items: stretch; }
+.wgtt-phrase-row .wgtt-material-item { flex: 1; min-width: 0; }
+.wgtt-phrase-pin { border: 0; background: none; color: #cbd5e1; font-size: 16px; cursor: pointer; }
+.wgtt-phrase-pin[data-on="true"] { color: #d97706; }
+.wgtt-phrase-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wgtt-phrase-form input, .wgtt-phrase-form textarea { box-sizing: border-box; min-width: 0; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px; background: #fff; color: #111b21; font: 12px/1.4 system-ui, sans-serif; }
+.wgtt-phrase-form textarea { grid-column: 1 / -1; resize: vertical; }
+.wgtt-phrase-form button { border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px; background: #fff; color: #111b21; cursor: pointer; }
+.wgtt-phrase-form .wgtt-phrase-save { border-color: #0f766e; background: #0f766e; color: #fff; }
