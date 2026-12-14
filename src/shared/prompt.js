@@ -160,7 +160,7 @@
       "11. The draft is often spoken, fragmented Chinese. Work out what the seller means and write it as clear, well-ordered sentences. Do not translate word by word.",
       "12. Copy model numbers, quantities, units, currencies, and prices exactly. Never convert currencies or units.",
       "13. If the draft has several points (price, quantity, packing, delivery, payment), put each on its own short line.",
-      "14. The draft is a message the seller will send, addressed directly to the person in this chat (usually the customer). 你/您 is that person: translate it as you. 我/我们 is the seller. Never turn 你 into they or he, and never rewrite the message as a report to a third person.",
+      "14. The draft is the seller's own reply, addressed directly to the person in this chat (usually the customer). 你/您 is that person: translate it as you. 我/我们 is the seller. Never turn 你 into they or he, and never rewrite the message as a report to a third person.",
       "15. 老板, 亲, 哥 and similar at the start are a friendly way to address the customer, not the seller's own boss. Use a natural greeting such as Hi or Boss followed by you.",
       "16. If the draft complains or chases a reply (for example you asked urgently, I quoted, now you do not answer), keep the facts and who did what, but word it as a polite, friendly follow-up that will not offend the customer.",
       "",
