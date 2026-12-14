@@ -8,8 +8,8 @@
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-    .tab { position:fixed; right:0; top:45%; z-index:2147483645; border:0; border-radius:8px 0 0 8px; background:#0f766e; color:#fff; padding:12px 7px; writing-mode:vertical-rl; cursor:pointer; font-size:13px; }
-    .panel { position:fixed; right:0; top:0; bottom:0; width:320px; z-index:2147483645; background:#f8fafc; border-left:1px solid #cbd5e1; display:none; flex-direction:column; color:#0f172a; }
+    .tab { position:fixed; right:0; top:45%; z-index:2147483647; border:0; border-radius:8px 0 0 8px; background:#0f766e; color:#fff; padding:12px 7px; writing-mode:vertical-rl; cursor:pointer; font-size:13px; }
+    .panel { position:fixed; right:0; top:0; bottom:0; width:320px; z-index:2147483647; background:#f8fafc; border-left:1px solid #cbd5e1; display:none; flex-direction:column; color:#0f172a; }
     .panel.open { display:flex; }
     .head { display:flex; gap:6px; padding:10px; border-bottom:1px solid #e2e8f0; }
     input[type=search] { flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; }
@@ -144,9 +144,13 @@
 
   let timer = 0;
   input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 200); });
-  root.querySelector(".tab").addEventListener("click", () => {
-    panel.classList.toggle("open");
-    if (panel.classList.contains("open")) { search(); input.focus(); }
-  });
-  root.querySelector(".close").addEventListener("click", () => panel.classList.remove("open"));
+  // 打开时让聊天区域让出面板的宽度，避免互相遮挡
+  function setOpen(open) {
+    panel.classList.toggle("open", open);
+    root.querySelector(".tab").style.display = open ? "none" : "";
+    document.body.style.width = open ? "calc(100% - 320px)" : "";
+    if (open) { search(); input.focus(); }
+  }
+  root.querySelector(".tab").addEventListener("click", () => setOpen(true));
+  root.querySelector(".close").addEventListener("click", () => setOpen(false));
 })();
