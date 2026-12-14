@@ -282,5 +282,44 @@ chrome.commands.onCommand.addListener(async (command) => {
 
 // 点扩展图标打开工作台（测试环境没有 chrome.action，跳过）
 chrome.action?.onClicked.addListener(() => {
+  chrome.action.setBadgeText({ text: "" });
   chrome.tabs.create({ url: chrome.runtime.getURL("workbench/index.html") });
+});
+
+// 网页图片右键「存到外贸工作台」：先放进待归档区，在工作台里选型号
+const WB_MENU_ID = "wb-save-image";
+
+chrome.runtime.onInstalled?.addListener(() => {
+  chrome.contextMenus?.create({ id: WB_MENU_ID, title: "存到外贸工作台产品", contexts: ["image"] });
+});
+
+async function saveImageToInbox(srcUrl) {
+  const res = await fetch(srcUrl);
+  const blob = await res.blob();
+  const type = blob.type.split(";")[0];
+  const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }[type];
+  if (!res.ok || !ext) throw new Error("这个地址不是可保存的图片");
+  if (blob.size > 10 * 1024 * 1024) throw new Error("图片超过 10MB");
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const { wbInbox = [] } = await chrome.storage.local.get("wbInbox");
+  await chrome.storage.local.set({ wbInbox: [...wbInbox, { id, name: `web-${id}.${ext}`, type, dataUrl: `data:${type};base64,${btoa(binary)}` }] });
+  return wbInbox.length + 1;
+}
+
+// 串行保存，避免连续右键时互相覆盖
+let inboxQueue = Promise.resolve();
+chrome.contextMenus?.onClicked.addListener(info => {
+  if (info.menuItemId !== WB_MENU_ID || !info.srcUrl) return;
+  inboxQueue = inboxQueue.then(async () => {
+    try {
+      const count = await saveImageToInbox(info.srcUrl);
+      chrome.action.setBadgeText({ text: String(count) });
+    } catch (error) {
+      console.warn("保存图片失败", error.message);
+      chrome.action.setBadgeText({ text: "!" });
+    }
+  });
 });

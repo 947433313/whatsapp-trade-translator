@@ -18,6 +18,7 @@ const requiredFiles = [
   "workbench/index.html",
   "workbench/workbench.js",
   "workbench/extension.js",
+  "workbench/intake.js",
   "README.md"
 ];
 

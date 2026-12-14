@@ -4,7 +4,7 @@
   const FX_RATE_KEY = "trade_fx_rate_v1";
   const DEFAULT_FX_RATE = 7.10;
   const DB_NAME = "TradeWorkbenchDB";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
 
   const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"]);
   const VIDEO_EXTS = new Set([".mp4", ".mov", ".m4v", ".webm"]);
@@ -516,6 +516,9 @@
         }
         if (!db.objectStoreNames.contains("docRecords")) {
           db.createObjectStore("docRecords", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("files")) {
+          db.createObjectStore("files", { keyPath: "id" });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -1658,7 +1661,7 @@
           duration: meta.duration || old.duration,
           width: meta.width || old.width,
           height: meta.height || old.height,
-          pendingArchive: true
+          pendingArchive: false
         };
       } else {
         const newItem = {
@@ -1671,7 +1674,7 @@
           mimeType: file.type || "",
           size: file.size || 0,
           title: "",
-          pendingArchive: true,
+          pendingArchive: false,
           addedAt: Date.now()
         };
         if (meta.duration > 0) newItem.duration = meta.duration;
@@ -8417,4 +8420,4 @@
     showToast(`已为「${name}」填好中文草稿，可修改后翻译`);
   }
 
-  init().then(() => { initToday(); initBatch2(); switchView("today"); });
+  window.wbReady = init().then(() => { initToday(); initBatch2(); switchView("today"); });
