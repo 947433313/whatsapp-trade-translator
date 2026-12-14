@@ -436,3 +436,7 @@ footer:has(> #wgtt-material-dock) {
 .wgtt-phrase-form textarea { grid-column: 1 / -1; resize: vertical; }
 .wgtt-phrase-form button { border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px; background: #fff; color: #111b21; cursor: pointer; }
 .wgtt-phrase-form .wgtt-phrase-save { border-color: #0f766e; background: #0f766e; color: #fff; }
+.wgtt-phrase-edit { border: 0; background: none; color: #94a3b8; font-size: 14px; cursor: pointer; }
+.wgtt-phrase-edit:hover { color: #0f766e; }
+.wgtt-phrase-form .wgtt-phrase-delete { grid-column: 1 / -1; border: 0; color: #dc2626; }
+.wgtt-phrase-form .wgtt-phrase-delete[data-sure="true"] { background: #fef2f2; font-weight: 700; }

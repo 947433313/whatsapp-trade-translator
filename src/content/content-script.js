@@ -885,7 +885,12 @@
         const star = smallButton("wgtt-phrase-pin", item.pinned ? "★" : "☆", () => togglePhrasePin(item.id));
         star.title = item.pinned ? "取消置顶" : "置顶";
         star.dataset.on = String(item.pinned);
-        row.append(createMaterialItem(item, activeTab), star);
+        const change = smallButton("wgtt-phrase-edit", "✎", () => {
+          panel.querySelector(".wgtt-phrase-form")?.remove();
+          header.after(createPhraseForm(item));
+        });
+        change.title = "修改或删除";
+        row.append(createMaterialItem(item, activeTab), star, change);
         list.appendChild(row);
       });
     }
@@ -911,8 +916,8 @@
     renderMaterialPanel();
   }
 
-  // 把输入框里写好的话直接存下来
-  function createPhraseForm() {
+  // 新建：带上输入框里写好的话；传入 item 则是修改
+  function createPhraseForm(item) {
     const form = document.createElement("form");
     form.className = "wgtt-phrase-form";
     const field = (tag, placeholder, value = "") => {
@@ -922,28 +927,40 @@
       form.appendChild(node);
       return node;
     };
-    const name = field("input", "标题，例如：催定金");
-    const category = field("input", "分类，例如：催单", phraseCategory || "常用");
-    const body = field("textarea", "话术内容", getEditor() ? dom.readEditorText(getEditor()) : "");
+    const name = field("input", "标题，例如：催定金", item?.title);
+    const category = field("input", "分类，例如：催单", item?.category || phraseCategory || "常用");
+    const body = field("textarea", "话术内容", item ? item.body : getEditor() ? dom.readEditorText(getEditor()) : "");
     body.rows = 3;
     const save = smallButton("wgtt-phrase-save", "保存", () => {});
     save.type = "submit";
     const cancel = smallButton("wgtt-phrase-cancel", "取消", () => form.remove());
     form.append(save, cancel);
+    if (item) {
+      // 删除不能恢复，要点两次
+      const remove = smallButton("wgtt-phrase-delete", "删除这条话术", async () => {
+        if (remove.dataset.sure !== "true") {
+          remove.dataset.sure = "true";
+          remove.textContent = "再点一次确认删除（不能恢复）";
+          return;
+        }
+        await saveMaterialLibrary({ ...materialLibrary, phrases: materialLibrary.phrases.filter((p) => p.id !== item.id) });
+        renderMaterialPanel();
+        setStatus("话术已删除。");
+      });
+      form.append(remove);
+    }
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!name.value.trim() || !body.value.trim()) {
         setStatus("请填写标题和内容。", true);
         return;
       }
+      const changes = { title: name.value, category: category.value, body: body.value };
       await saveMaterialLibrary({
         ...materialLibrary,
-        phrases: [...materialLibrary.phrases, {
-          id: materialTools.makeId("phrase"),
-          title: name.value,
-          category: category.value,
-          body: body.value
-        }]
+        phrases: item
+          ? materialLibrary.phrases.map((p) => (p.id === item.id ? { ...p, ...changes } : p))
+          : [...materialLibrary.phrases, { id: materialTools.makeId("phrase"), ...changes }]
       });
       renderMaterialPanel();
       setStatus("话术已保存。");
