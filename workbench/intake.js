@@ -116,7 +116,8 @@ function toScanPaths(paths) {
   async function readEntry(entry, prefix, out) {
     const path = prefix + entry.name;
     if (entry.isFile) {
-      out.push({ file: await new Promise((res, rej) => entry.file(res, rej)), path });
+      const [file] = await readIntoMemory([await new Promise((res, rej) => entry.file(res, rej))]);
+      if (file) out.push({ file, path });
       return;
     }
     const reader = entry.createReader();
@@ -129,7 +130,7 @@ function toScanPaths(paths) {
 
   async function handleDrop(entries) {
     const found = [];
-    for (const entry of entries) await readEntry(entry, "", found);
+    await Promise.all(entries.map(entry => readEntry(entry, "", found)));
     const media = found.filter(x => classifyMediaFile(x.file) && !x.path.split("/").some(s => s.startsWith(".")));
     const loose = media.filter(x => !x.path.includes("/")).map(x => x.file);
     const foldered = media.filter(x => x.path.includes("/"));

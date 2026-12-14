@@ -289,9 +289,11 @@ chrome.action?.onClicked.addListener(() => {
 // 网页图片右键「存到外贸工作台」：先放进待归档区，在工作台里选型号
 const WB_MENU_ID = "wb-save-image";
 
-chrome.runtime.onInstalled?.addListener(() => {
-  chrome.contextMenus?.create({ id: WB_MENU_ID, title: "存到外贸工作台产品", contexts: ["image"] });
-});
+// 每次后台启动都登记一次；已存在时读掉 lastError 即可
+chrome.contextMenus?.create(
+  { id: WB_MENU_ID, title: "存到外贸工作台产品", contexts: ["image"] },
+  () => void chrome.runtime.lastError
+);
 
 async function saveImageToInbox(srcUrl) {
   const res = await fetch(srcUrl);

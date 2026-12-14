@@ -1617,9 +1617,24 @@
     });
   }
 
+  // 文件对象只是指向磁盘的引用，微信等临时文件随时会被删；必须马上读进内存
+  async function readIntoMemory(fileList) {
+    const results = await Promise.all(Array.from(fileList || []).map(async f => {
+      if (!f) return null;
+      try {
+        const copy = new File([await f.arrayBuffer()], f.name, { type: f.type, lastModified: f.lastModified });
+        return copy;
+      } catch (e) {
+        showToast(`读不到「${f.name}」，请先另存到文件夹再拖进来`);
+        return null;
+      }
+    }));
+    return results.filter(Boolean);
+  }
+
   async function addFilesToMediaList(fileList, targetList, folderName, trackFormTemp = false, opts = {}) {
     const isFactory = Boolean(opts && opts.isFactory);
-    const files = Array.from(fileList || []);
+    const files = await readIntoMemory(fileList);
     let added = 0;
     let skipped = 0;
     for (const file of files) {
@@ -4107,7 +4122,7 @@
     // Sync pendingArchive items' relPath with final effective folder
     const nextMedia = formMedia.map(m => ({ ...m }));
     nextMedia.forEach(m => {
-      if (m.pendingArchive) {
+      if (m.pendingArchive || formPendingRelPaths.includes(m.relPath)) {
         const nextRel = `product-assets/${effectiveFolder}/${m.fileName}`;
         if (m.relPath !== nextRel) {
           SessionMediaManager.renameKey(m.relPath, nextRel);

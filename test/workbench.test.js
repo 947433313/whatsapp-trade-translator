@@ -29,3 +29,8 @@ test("跟进清单：未收款排在最前，暂缓不提醒", () => {
   );
   assert.deepStrictEqual(list.map(x => [x.customerName, x.kind]), [["b", "receivable"], ["a", "stale"]]);
 });
+
+test("打开就是今日首页，不先闪出单据页", () => {
+  assert.match(html, /<body class="view-today">/);
+  assert.match(html, /view-tab active" id="tabViewToday"/);
+});
