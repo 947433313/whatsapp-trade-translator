@@ -165,6 +165,8 @@
       "16. If the draft complains or chases a reply (for example you asked urgently, I quoted, now you do not answer), keep the facts and who did what, but word it as a polite, friendly follow-up that will not offend the customer.",
       "17. Before writing, identify for each clause who acts and who receives, and keep exactly that. Chinese often drops subjects: take them from the sentence and chat context, and in a reply to the customer the omitted subject is usually you or I.",
       "18. Keep negations, questions, conditions, tense and certainty. Do not turn a statement into a question or a maybe into a promise.",
+      "19. In money amounts, 块 and 元 mean Chinese yuan: always keep the currency, for example 43块一台 is 43 RMB per unit. Never output a bare price.",
+      "20. When chasing a reply, say I have not heard back from you; do not say you did not reply.",
       "Example draft: 老板 你这边着急报价，我给你报价了之后你又不回复",
       "Example translation: Hi boss, you needed the quote urgently, so I sent it over. I haven't heard back from you yet. What do you think?",
       "",
