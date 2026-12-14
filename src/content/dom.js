@@ -334,6 +334,16 @@
     return isOutgoingMessageNode(node) ? "Me" : "Customer";
   }
 
+  // WhatsApp 的列表行也带 data-pre-plain-text（值是项目符号）；真正的消息以 [时间, 日期] 开头且不嵌在别的消息里
+  function isMessageRoot(node) {
+    const metadata = node.getAttribute?.("data-pre-plain-text");
+    if (metadata != null && !/^\s*\[[^\]]*\d[^\]]*\]/.test(metadata)) return false;
+    for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+      if (parent.getAttribute?.("data-pre-plain-text") != null) return false;
+    }
+    return true;
+  }
+
   function uniqueMessageNodes(root) {
     if (!root || typeof root.querySelectorAll !== "function") return [];
     const selectors = [
@@ -348,7 +358,7 @@
         found = collectByAttribute(root, "data-pre-plain-text");
       }
       found.forEach((node) => {
-        if (!node || seen.has(node)) return;
+        if (!node || seen.has(node) || !isMessageRoot(node)) return;
         const text = normalizeMessageText(node);
         if (!text || text.length > 1200) return;
         seen.add(node);
@@ -413,7 +423,8 @@
       const getAttr = typeof node.getAttribute === "function" ? node.getAttribute.bind(node) : null;
       if (
         getAttr &&
-        getAttr("data-pre-plain-text") !== null
+        getAttr("data-pre-plain-text") !== null &&
+        isMessageRoot(node)
       ) {
         if (isOutgoingMessageNode(node)) return null;
         return node;
